@@ -7,6 +7,8 @@ import {
   LogOut,
   Compass,
   ShieldCheck,
+  ShieldAlert,
+  Mail,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -23,6 +25,8 @@ const MENU = [
   { id: "history", label: "Scan history", icon: History },
   { id: "intelligence", label: "Intelligence", icon: Sparkles },
   { id: "settings", label: "Settings", icon: Settings },
+  { id: "gmail-extension", label: "Gmail Extension", icon: Mail },
+  { id: "browser-shield", label: "Browser Shield", icon: ShieldAlert },
 ];
 
 export default function Sidebar({ currentTab, setCurrentTab, user, onLogout, onStartTour }: SidebarProps) {

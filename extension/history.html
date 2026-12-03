@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KarnaKavach Browser Shield — Threat History</title>
+  <link rel="stylesheet" href="history.css" />
+</head>
+<body>
+  <div class="layout">
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/icon32.png" alt="KarnaKavach" />
+        <div>
+          <h1>Local Threat History</h1>
+          <p>Recorded suspicious, blocked, and scanned browser events</p>
+        </div>
+      </div>
+      <div class="nav-links">
+        <a href="options.html" class="nav-pill">Options &amp; Trust Guard</a>
+      </div>
+    </header>
+
+    <section class="toolbar">
+      <input type="text" id="searchInput" placeholder="Search hostname or indicator..." />
+      <select id="riskFilter">
+        <option value="ALL">All Risk Levels</option>
+        <option value="High Risk">High Risk</option>
+        <option value="Suspicious">Suspicious</option>
+        <option value="Low Risk">Low Risk</option>
+      </select>
+      <button type="button" class="btn btn-ghost" id="btnExportCsv">Export CSV</button>
+      <button type="button" class="btn btn-ghost" id="btnExportJson">Export JSON</button>
+      <button type="button" class="btn btn-danger" id="btnClearAll">Clear All</button>
+    </section>
+
+    <section id="historyList" class="history-list"></section>
+  </div>
+
+  <script type="module" src="history.js"></script>
+</body>
+</html>

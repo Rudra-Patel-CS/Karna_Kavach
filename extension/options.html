@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KarnaKavach Browser Shield — Options &amp; Trust Guard</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="layout">
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/icon32.png" alt="KarnaKavach" />
+        <div>
+          <h1>KarnaKavach Browser Shield</h1>
+          <p>Personalized Trust Guard, Blocklist, Whitelist &amp; Privacy Settings</p>
+        </div>
+      </div>
+      <div class="nav-links">
+        <a href="history.html" class="nav-pill">Threat History</a>
+      </div>
+    </header>
+
+    <!-- Section 1: Personalized Trust Guard -->
+    <section class="panel" id="trust-guard">
+      <div class="panel-head">
+        <div>
+          <h2>Personalized Trust Guard</h2>
+          <p class="hint">Configure official domains for your University, Bank, Email, Workplace, or Custom organizations. Detects organizational identity mismatch using strict domain-boundary matching.</p>
+        </div>
+      </div>
+
+      <form id="trustForm" class="form-grid">
+        <select id="tgCategory">
+          <option value="University">University</option>
+          <option value="Banking services">Banking services</option>
+          <option value="Email providers">Email providers</option>
+          <option value="Social media">Social media</option>
+          <option value="Workplace">Workplace</option>
+          <option value="Custom organization">Custom organization</option>
+        </select>
+        <input type="text" id="tgOrg" placeholder="Organization Name (e.g. CHARUSAT University)" required />
+        <input type="text" id="tgDomains" placeholder="Official Domains (comma-separated, e.g. charusat.edu.in)" required />
+        <input type="text" id="tgKeywords" placeholder="Brand Keywords (optional, e.g. charusat, charotar)" />
+        <button type="submit" class="btn btn-primary">Add Trust Profile</button>
+      </form>
+
+      <div id="trustList" class="list-wrap"></div>
+    </section>
+
+    <!-- Section 2: Persistent Malicious Blacklist -->
+    <section class="panel" id="blacklist">
+      <div class="panel-head">
+        <div>
+          <h2>Persistent Malicious Domain Blacklist</h2>
+          <p class="hint">Synchronized with Chrome <code>declarativeNetRequest</code> dynamic rules. Explicitly blacklisted domains remain blocked even if listed in Trusted Websites.</p>
+        </div>
+        <div class="io-actions">
+          <button type="button" class="btn btn-ghost" id="btnExportBlacklist">Export JSON</button>
+          <label class="btn btn-ghost file-btn">Import JSON<input type="file" id="importBlacklistFile" accept=".json" hidden /></label>
+        </div>
+      </div>
+
+      <form id="blacklistForm" class="form-row">
+        <input type="text" id="blDomain" placeholder="Domain to block (e.g. suspicious-login.example)" required />
+        <input type="text" id="blReason" placeholder="Reason (optional)" />
+        <button type="submit" class="btn btn-danger">Block Domain</button>
+      </form>
+
+      <div id="blacklistItems" class="list-wrap"></div>
+    </section>
+
+    <!-- Section 3: Trusted Website Whitelist -->
+    <section class="panel" id="whitelist">
+      <div class="panel-head">
+        <div>
+          <h2>Trusted Website Whitelist</h2>
+          <p class="hint">Reduces false positives on your known sites. Note: Trusted domains are not guaranteed safe if compromised, and explicit blacklist rules always take priority.</p>
+        </div>
+        <div class="io-actions">
+          <button type="button" class="btn btn-ghost" id="btnExportWhitelist">Export JSON</button>
+          <label class="btn btn-ghost file-btn">Import JSON<input type="file" id="importWhitelistFile" accept=".json" hidden /></label>
+        </div>
+      </div>
+
+      <form id="whitelistForm" class="form-row">
+        <input type="text" id="wlDomain" placeholder="Trusted domain (e.g. university.edu)" required />
+        <input type="text" id="wlNote" placeholder="Note (optional)" />
+        <button type="submit" class="btn btn-success">Add Trusted</button>
+      </form>
+
+      <div id="whitelistItems" class="list-wrap"></div>
+    </section>
+
+    <!-- Section 4: Backend & Privacy Settings -->
+    <section class="panel" id="settings">
+      <div class="panel-head">
+        <div>
+          <h2>Backend API &amp; Privacy Settings</h2>
+          <p class="hint">Local URL heuristics run 100% offline. Enable backend consent below only if you want sanitized URLs (query strings &amp; fragments stripped) checked against KarnaKavach <code>/api/analyze-url</code>.</p>
+        </div>
+      </div>
+
+      <form id="settingsForm" class="settings-grid">
+        <label class="check-row">
+          <input type="checkbox" id="setProtectionEnabled" />
+          <span>Enable Real-Time Browser Protection</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="setAutoRedirect" />
+          <span>Redirect High-Risk Websites to Warning Page</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="setBackendConsent" />
+          <span>Consent to send sanitized URLs (no query params/fragments) to KarnaKavach Backend</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="setRecordAll" />
+          <span>Record all scanned websites in local history (off = suspicious &amp; blocked only)</span>
+        </label>
+        <div class="field-group">
+          <label for="setBackendUrl">KarnaKavach Backend URL (HTTPS or http://localhost)</label>
+          <input type="url" id="setBackendUrl" placeholder="http://localhost:3000" />
+        </div>
+        <div class="field-group">
+          <label for="setHistoryLimit">Max Local History Records</label>
+          <input type="number" id="setHistoryLimit" min="10" max="1000" value="200" />
+        </div>
+        <div class="save-row">
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+          <span id="settingsSavedMsg" class="saved-msg"></span>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

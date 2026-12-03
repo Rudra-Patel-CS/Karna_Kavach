@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KARNAKAVACH SECURITY ALERT</title>
+  <link rel="stylesheet" href="warning.css" />
+</head>
+<body>
+  <main class="container">
+    <div class="alert-box">
+      <div class="alert-header">
+        <img src="icons/icon48.png" alt="KarnaKavach Shield" class="alert-logo" />
+        <div>
+          <div class="alert-kicker">KARNAKAVACH SECURITY ALERT</div>
+          <h1>Potential phishing threat detected.</h1>
+        </div>
+      </div>
+
+      <div class="meta-bar">
+        <div>
+          <span class="label">Target Domain / URL</span>
+          <div class="value mono" id="targetDomain">Unknown</div>
+        </div>
+        <div>
+          <span class="label">Risk Score</span>
+          <div class="value score-red" id="riskScoreText">—</div>
+        </div>
+        <div>
+          <span class="label">Detection Source</span>
+          <div class="value" id="sourceText">Local Protection</div>
+        </div>
+      </div>
+
+      <div class="mismatch-box hidden" id="mismatchBox">
+        <strong>Organizational Identity Mismatch:</strong>
+        <p id="mismatchText"></p>
+      </div>
+
+      <section class="evidence-section">
+        <h2>Detected Security Evidence</h2>
+        <ul class="evidence-list" id="evidenceList"></ul>
+      </section>
+
+      <section class="details-panel hidden" id="detailsPanel">
+        <h3>Recommended Actions</h3>
+        <ul class="rec-list" id="recList"></ul>
+      </section>
+
+      <div class="notice-box hidden" id="blacklistNotice">
+        This domain is on your persistent blacklist. It will remain blocked until you remove it in Extension Options.
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-safe" id="btnReturnSafety">Return to Safety</button>
+        <button type="button" class="btn btn-outline" id="btnViewDetails">View Threat Details</button>
+        <button type="button" class="btn btn-danger" id="btnReportSite">Report &amp; Block Website</button>
+        <button type="button" class="btn btn-warn hidden" id="btnContinueRisk">Continue at My Own Risk</button>
+      </div>
+
+      <div class="status-msg" id="actionStatus"></div>
+    </div>
+  </main>
+  <script type="module" src="warning.js"></script>
+</body>
+</html>

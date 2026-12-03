@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KarnaKavach Browser Shield</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <img src="icons/icon32.png" alt="KarnaKavach" class="logo" />
+        <div>
+          <div class="title">KARNAKAVACH</div>
+          <div class="subtitle">Browser Shield</div>
+        </div>
+      </div>
+      <label class="toggle" title="Enable or disable real-time protection">
+        <input type="checkbox" id="protectionToggle" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <!-- Status Strip -->
+    <div class="status-strip" id="statusStrip">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">Checking protection status...</span>
+    </div>
+
+    <!-- Current Website -->
+    <section class="card site-card">
+      <div class="card-label">CURRENT WEBSITE</div>
+      <div class="site-host" id="siteHost">—</div>
+      <div class="site-meta">
+        <span class="pill" id="siteProtocol">—</span>
+        <span class="meta-text" id="lastScanTime">Not scanned yet</span>
+      </div>
+      <div class="backend-status" id="backendStatus">Offline — Local Protection Active</div>
+    </section>
+
+    <!-- Risk Assessment -->
+    <section class="card risk-card">
+      <div class="risk-ring-wrap">
+        <svg class="risk-ring" viewBox="0 0 100 100">
+          <circle class="ring-bg" cx="50" cy="50" r="42" />
+          <circle class="ring-fg" id="riskCircle" cx="50" cy="50" r="42" />
+        </svg>
+        <div class="risk-score-text">
+          <span id="riskScore">0</span>
+          <small>/100</small>
+        </div>
+      </div>
+      <div class="risk-info">
+        <div class="risk-badge" id="riskBadge">LOW RISK</div>
+        <div class="risk-threats" id="threatCount">0 threats detected</div>
+        <div class="risk-source" id="analysisSource">Local Heuristics</div>
+      </div>
+    </section>
+
+    <!-- Explainable Indicators Preview -->
+    <section class="card indicators-card" id="indicatorsCard">
+      <div class="card-label">DETECTED EVIDENCE</div>
+      <ul class="indicator-list" id="indicatorList"></ul>
+    </section>
+
+    <!-- Quick Actions -->
+    <section class="actions-grid">
+      <button type="button" class="btn btn-primary" id="btnScanNow">Scan Website</button>
+      <button type="button" class="btn btn-danger" id="btnBlockDomain">Block Domain</button>
+      <button type="button" class="btn btn-success" id="btnTrustDomain">Mark Trusted</button>
+      <button type="button" class="btn btn-ghost" id="btnOpenAnalyzer">Detailed Analysis</button>
+    </section>
+
+    <!-- Protection Statistics -->
+    <section class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-val" id="statAnalyzed">0</div>
+        <div class="stat-lbl">Analyzed</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val text-amber" id="statSuspicious">0</div>
+        <div class="stat-lbl">Suspicious</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val text-red" id="statBlocked">0</div>
+        <div class="stat-lbl">Blocked</div>
+      </div>
+    </section>
+
+    <!-- Footer Navigation -->
+    <footer class="footer-nav">
+      <button type="button" class="nav-btn" id="navDashboard">Dashboard</button>
+      <button type="button" class="nav-btn" id="navHistory">History</button>
+      <button type="button" class="nav-btn" id="navTrustGuard">Trust Guard</button>
+      <button type="button" class="nav-btn" id="navSettings">Settings</button>
+    </footer>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
