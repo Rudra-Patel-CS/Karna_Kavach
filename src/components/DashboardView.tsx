@@ -24,7 +24,11 @@ import {
   Activity,
   FileText,
   Cpu,
-  Compass
+  Compass,
+  Globe,
+  Lock,
+  Unlock,
+  Server
 } from "lucide-react";
 import { Scan, DashboardStats, FeedbackStats, MLStatus } from "../types";
 import { 
@@ -788,29 +792,53 @@ export default function DashboardView({ scans, onSelectScan, onInitiateScanMail,
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
           >
             <motion.div 
-              initial={{ scale: 0.95, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 20 }}
-              className="glass-panel w-full max-w-lg rounded-3xl overflow-hidden border border-outline-variant/30 flex flex-col relative"
+              initial={{ scale: 0.94, y: 24, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ scale: 0.94, y: 24, opacity: 0 }}
+              transition={{ type: "spring", duration: 0.35 }}
+              className="glass-panel w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border border-outline-variant/30 flex flex-col relative shadow-2xl"
             >
-              <div className="p-6 border-b border-outline-variant/20 flex items-center justify-between">
-                <h3 className="font-display font-black text-sm uppercase tracking-widest text-[#efb35f] flex items-center gap-2">
-                  <Link2 className="w-4 h-4 text-primary-fixed-dim" />
-                  URL Risk Assessment
-                </h3>
+              <div className="p-6 border-b border-outline-variant/20 flex items-center justify-between sticky top-0 bg-surface-container/95 backdrop-blur-md z-10">
+                <div>
+                  <h3 className="font-display font-black text-sm uppercase tracking-widest text-[#efb35f] flex items-center gap-2">
+                    <Link2 className="w-4 h-4 text-primary-fixed-dim" />
+                    Deep URL Forensic Inspector
+                  </h3>
+                  <p className="text-[11px] text-on-surface-variant mt-0.5">
+                    8-point structural, protocol, subdomain, obfuscation &amp; redirect threat analysis
+                  </p>
+                </div>
                 <button 
                   onClick={() => setShowUrlModal(false)}
-                  className="p-1 rounded-full hover:bg-surface-dim/40 text-on-surface-variant transition-colors"
+                  className="p-1.5 rounded-full hover:bg-surface-dim/40 text-on-surface-variant transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="p-6 flex flex-col gap-4">
+              <div className="p-6 flex flex-col gap-5">
                 <div className="flex flex-col gap-2">
-                  <label className="font-sans text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
-                    Target URL
-                  </label>
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <label className="font-sans text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
+                      Target URL
+                    </label>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {[
+                        { label: "Safe Sample", url: "https://charusat.edu.in" },
+                        { label: "Suspicious IP", url: "http://192.168.1.50/login/verify" },
+                        { label: "Shortener", url: "https://bit.ly/3xVerifyAccount" },
+                      ].map((preset) => (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => setUrlInput(preset.url)}
+                          className="text-[9px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-outline-variant/30 text-on-surface-variant hover:border-signal/50 hover:text-signal transition-colors"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <div className="flex gap-2">
                     <input
                       type="text"
@@ -823,12 +851,57 @@ export default function DashboardView({ scans, onSelectScan, onInitiateScanMail,
                     <button
                       onClick={handleAnalyzeUrl}
                       disabled={urlAnalyzing || !urlInput.trim()}
-                      className="bg-primary-fixed text-on-primary-fixed px-5 py-3 rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-primary-fixed-dim transition-colors disabled:opacity-50 flex items-center justify-center"
+                      className="bg-primary-fixed text-on-primary-fixed px-6 py-3 rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-primary-fixed-dim transition-all disabled:opacity-50 flex items-center justify-center gap-2 shrink-0"
                     >
-                      {urlAnalyzing ? <span className="w-4 h-4 border-2 border-on-primary-fixed border-t-transparent rounded-full animate-spin" /> : <SearchCode className="w-4 h-4" />}
+                      {urlAnalyzing ? (
+                        <>
+                          <span className="w-4 h-4 border-2 border-on-primary-fixed border-t-transparent rounded-full animate-spin" />
+                          <span>Scanning</span>
+                        </>
+                      ) : (
+                        <>
+                          <SearchCode className="w-4 h-4" />
+                          <span>Scan URL</span>
+                        </>
+                      )}
                     </button>
                   </div>
                 </div>
+
+                {/* Animated Scanning Radar State */}
+                <AnimatePresence>
+                  {urlAnalyzing && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      className="rounded-2xl border border-signal/30 bg-signal/5 p-6 flex flex-col items-center justify-center gap-4 text-center"
+                    >
+                      <div className="relative w-16 h-16 flex items-center justify-center">
+                        <motion.div
+                          animate={{ scale: [1, 1.45, 1], opacity: [0.6, 0, 0.6] }}
+                          transition={{ repeat: Infinity, duration: 1.5 }}
+                          className="absolute inset-0 rounded-full border-2 border-signal"
+                        />
+                        <motion.div
+                          animate={{ rotate: 360 }}
+                          transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
+                          className="w-12 h-12 rounded-full border-2 border-t-signal border-r-transparent border-b-signal/30 border-l-transparent flex items-center justify-center"
+                        >
+                          <Globe className="w-5 h-5 text-signal" />
+                        </motion.div>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="font-display font-bold text-xs uppercase tracking-widest text-signal">
+                          Running Deep URL Inspection...
+                        </p>
+                        <p className="font-mono text-[10px] text-on-surface-variant">
+                          Checking hostname, SSL protocol, subdomains, shorteners, entropy &amp; redirect parameters
+                        </p>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 {urlError && (
                   <div className="p-3 rounded-lg bg-error/10 border border-error/20 flex flex-col gap-1">
@@ -837,48 +910,170 @@ export default function DashboardView({ scans, onSelectScan, onInitiateScanMail,
                   </div>
                 )}
 
-                {urlResult && (
+                {urlResult && !urlAnalyzing && (
                   <motion.div 
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    className="flex flex-col gap-4 mt-2"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3 }}
+                    className="flex flex-col gap-5 mt-1"
                   >
-                    <div className="flex items-center justify-between p-4 rounded-xl border" 
+                    {/* Top Verdict + Animated Score Ring */}
+                    <div
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl border" 
                       style={{
-                        borderColor: urlResult.risk_score >= 70 ? 'rgba(239, 68, 68, 0.3)' : urlResult.risk_score >= 40 ? 'rgba(234, 179, 8, 0.3)' : 'rgba(34, 197, 94, 0.3)',
-                        backgroundColor: urlResult.risk_score >= 70 ? 'rgba(239, 68, 68, 0.05)' : urlResult.risk_score >= 40 ? 'rgba(234, 179, 8, 0.05)' : 'rgba(34, 197, 94, 0.05)'
-                      }}>
-                      <div className="flex flex-col">
-                        <span className="text-[10px] uppercase font-bold tracking-widest text-on-surface-variant">Verdict</span>
-                        <span className={`font-display font-black text-xl`} 
-                          style={{
-                            color: urlResult.risk_score >= 70 ? '#ef4444' : urlResult.risk_score >= 40 ? '#eab308' : '#22c55e'
-                          }}>
-                          {urlResult.classification}
-                        </span>
-                      </div>
-                      <div className="flex flex-col items-end">
-                        <span className="text-[10px] uppercase font-bold tracking-widest text-on-surface-variant">Risk Score</span>
-                        <div className="flex items-baseline gap-1">
-                          <span className="font-mono text-2xl font-bold text-on-surface">{urlResult.risk_score}</span>
-                          <span className="text-xs text-on-surface-variant">/100</span>
+                        borderColor: urlResult.risk_score >= 70 ? 'rgba(239, 68, 68, 0.35)' : urlResult.risk_score >= 40 ? 'rgba(234, 179, 8, 0.35)' : 'rgba(34, 197, 94, 0.35)',
+                        backgroundColor: urlResult.risk_score >= 70 ? 'rgba(239, 68, 68, 0.06)' : urlResult.risk_score >= 40 ? 'rgba(234, 179, 8, 0.06)' : 'rgba(34, 197, 94, 0.06)'
+                      }}
+                    >
+                      <div className="flex items-center gap-4">
+                        {/* Animated Circular Gauge */}
+                        <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
+                          <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+                            <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(148,163,184,0.18)" strokeWidth="6" />
+                            <motion.circle
+                              cx="32"
+                              cy="32"
+                              r="26"
+                              fill="none"
+                              stroke={urlResult.risk_score >= 70 ? '#ef4444' : urlResult.risk_score >= 40 ? '#eab308' : '#22c55e'}
+                              strokeWidth="6"
+                              strokeLinecap="round"
+                              strokeDasharray={163.36}
+                              initial={{ strokeDashoffset: 163.36 }}
+                              animate={{ strokeDashoffset: 163.36 - (163.36 * Math.min(100, urlResult.risk_score)) / 100 }}
+                              transition={{ duration: 0.7, ease: "easeOut" }}
+                            />
+                          </svg>
+                          <span className="absolute font-mono text-sm font-black text-on-surface">
+                            {urlResult.risk_score}
+                          </span>
                         </div>
+
+                        <div className="flex flex-col gap-1 min-w-0">
+                          <span className="text-[10px] uppercase font-bold tracking-widest text-on-surface-variant">
+                            URL Verdict
+                          </span>
+                          <span
+                            className="font-display font-black text-2xl leading-none"
+                            style={{
+                              color: urlResult.risk_score >= 70 ? '#ef4444' : urlResult.risk_score >= 40 ? '#eab308' : '#22c55e'
+                            }}
+                          >
+                            {urlResult.classification}
+                          </span>
+                          <span className="font-mono text-[11px] text-on-surface-variant truncate max-w-[360px]">
+                            {urlResult.url}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap sm:flex-col items-start sm:items-end gap-1.5">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase ${
+                            urlResult.https
+                              ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                              : "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                          }`}
+                        >
+                          {urlResult.https ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                          {urlResult.https ? "HTTPS Encrypted" : "Unencrypted HTTP"}
+                        </span>
+                        <span className="text-[10px] font-mono text-on-surface-variant">
+                          Length: {String(urlResult.url || "").length} chars
+                        </span>
                       </div>
                     </div>
 
-                    {urlResult.reasons && urlResult.reasons.length > 0 && (
-                      <div className="flex flex-col gap-2">
-                        <span className="text-[10px] uppercase font-bold tracking-widest text-on-surface-variant">Detected Indicators</span>
-                        <ul className="flex flex-col gap-1.5">
+                    {/* Structural Telemetry Grid */}
+                    <div>
+                      <span className="text-[10px] uppercase font-bold tracking-widest text-on-surface-variant block mb-2.5">
+                        Structural &amp; Network Telemetry
+                      </span>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {[
+                          { label: "Domain", value: urlResult.domain || "—", icon: Globe },
+                          { label: "Subdomain", value: urlResult.subdomain || "None", icon: Layers },
+                          {
+                            label: "Protocol & Port",
+                            value: `${String(urlResult.protocol || "http").toUpperCase()} : ${urlResult.port ?? 80}`,
+                            icon: Server,
+                          },
+                          {
+                            label: "IP Hostname",
+                            value: urlResult.ip ? urlResult.ip : "Domain-based",
+                            warn: Boolean(urlResult.ip),
+                            icon: Cpu,
+                          },
+                          {
+                            label: "Open Redirects",
+                            value: urlResult.redirects ? "Redirect Param Found" : "None Detected",
+                            warn: Boolean(urlResult.redirects),
+                            icon: ArrowUpRight,
+                          },
+                          {
+                            label: "Query Parameters",
+                            value: urlResult.parameters ? urlResult.parameters : "None",
+                            icon: FileText,
+                          },
+                        ].map((item, idx) => {
+                          const Icon = item.icon;
+                          return (
+                            <motion.div
+                              key={item.label}
+                              initial={{ opacity: 0, y: 8 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: 0.05 * idx }}
+                              className={`rounded-xl p-3 border ${
+                                item.warn
+                                  ? "bg-rose-500/10 border-rose-500/30"
+                                  : "bg-surface-container-low border-outline-variant/20"
+                              }`}
+                            >
+                              <div className="flex items-center gap-1.5 text-[9px] uppercase font-bold tracking-wider text-on-surface-variant">
+                                <Icon className="w-3 h-3 text-signal" />
+                                {item.label}
+                              </div>
+                              <div
+                                className={`mt-1 font-mono text-xs font-bold truncate ${
+                                  item.warn ? "text-rose-300" : "text-on-surface"
+                                }`}
+                                title={String(item.value)}
+                              >
+                                {item.value}
+                              </div>
+                            </motion.div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Detected Indicators */}
+                    <div className="flex flex-col gap-2">
+                      <span className="text-[10px] uppercase font-bold tracking-widest text-on-surface-variant">
+                        Detected Risk Indicators ({urlResult.reasons?.length || 0})
+                      </span>
+                      {urlResult.reasons && urlResult.reasons.length > 0 ? (
+                        <ul className="flex flex-col gap-2">
                           {urlResult.reasons.map((reason: string, i: number) => (
-                            <li key={i} className="flex items-start gap-2 text-xs text-neutral-300">
-                              <ShieldAlert className="w-3.5 h-3.5 text-error mt-0.5 shrink-0" />
-                              <span className="leading-tight">{reason}</span>
-                            </li>
+                            <motion.li
+                              key={i}
+                              initial={{ opacity: 0, x: -8 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              transition={{ delay: 0.08 * i }}
+                              className="flex items-start gap-2.5 p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-neutral-200"
+                            >
+                              <ShieldAlert className="w-4 h-4 text-error mt-0.5 shrink-0" />
+                              <span className="leading-snug">{reason}</span>
+                            </motion.li>
                           ))}
                         </ul>
-                      </div>
-                    )}
+                      ) : (
+                        <div className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-300">
+                          <CheckCircle className="w-4 h-4 shrink-0" />
+                          <span>No suspicious URL patterns, IP hosts, shorteners, or obfuscation detected.</span>
+                        </div>
+                      )}
+                    </div>
                   </motion.div>
                 )}
               </div>
