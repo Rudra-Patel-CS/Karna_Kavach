@@ -128,14 +128,14 @@ export default function AuthView({ onAuthSuccess }: AuthViewProps) {
           initial={{ rotate: -15, scale: 0.9, opacity: 0 }}
           animate={{ rotate: 0, scale: 1, opacity: 1 }}
           transition={{ duration: 0.6 }}
-          className="w-20 h-20 rounded-full bg-surface-container-highest/50 flex items-center justify-center mb-5 glass-panel border-primary-fixed-dim/30 shadow-[0_0_15px_rgba(0,219,233,0.15)] hover:border-primary-fixed-dim transition-colors"
+          className="w-20 h-20 rounded-full bg-surface-container-highest/50 flex items-center justify-center mb-5 glass-panel border-primary-fixed-dim/30 shadow-[0_0_15px_rgba(127,224,193,0.15)] hover:border-primary-fixed-dim transition-colors"
         >
           <Shield
-            className="w-10 h-10 text-primary-fixed-dim drop-shadow-[0_0_10px_rgba(0,219,233,0.5)]"
-            fill="rgba(0,219,233,0.1)"
+            className="w-10 h-10 text-primary-fixed-dim drop-shadow-[0_0_10px_rgba(127,224,193,0.5)]"
+            fill="rgba(127,224,193,0.1)"
           />
         </motion.div>
-        <h1 className="font-display text-4xl font-extrabold text-primary-fixed mb-2 tracking-tight drop-shadow-[0_0_8px_rgba(0,219,233,0.3)]">
+        <h1 className="font-display text-4xl font-extrabold text-primary-fixed mb-2 tracking-tight drop-shadow-[0_0_8px_rgba(127,224,193,0.3)]">
           KARNA_KAVACH
         </h1>
         <p className="text-on-surface-variant font-mono text-xs tracking-widest font-semibold uppercase">
@@ -164,7 +164,7 @@ export default function AuthView({ onAuthSuccess }: AuthViewProps) {
           onClick={() => switchMode("register")}
           className={`flex-1 text-[11px] uppercase font-bold tracking-wider py-2 rounded-lg transition-all flex items-center justify-center gap-2 ${
             mode === "register"
-              ? "bg-indigo-500 text-white shadow-sm"
+              ? "bg-signal text-white shadow-sm"
               : "text-on-surface-variant hover:text-on-surface"
           }`}
         >
@@ -323,8 +323,8 @@ export default function AuthView({ onAuthSuccess }: AuthViewProps) {
               disabled={loading}
               className={`w-full font-display font-black text-xs tracking-widest py-3.5 rounded-lg transition-all duration-300 active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer uppercase disabled:opacity-50 disabled:cursor-wait ${
                 mode === "signin"
-                  ? "bg-primary-fixed-dim hover:bg-primary-fixed text-background shadow-[0_0_15px_rgba(0,219,233,0.35)]"
-                  : "bg-indigo-500 hover:bg-indigo-400 text-white shadow-[0_0_15px_rgba(99,102,241,0.35)]"
+                  ? "bg-primary-fixed-dim hover:bg-primary-fixed text-background shadow-[0_0_15px_rgba(127,224,193,0.35)]"
+                  : "bg-signal hover:bg-signal text-white shadow-[0_0_15px_rgba(239,179,95,0.35)]"
               }`}
             >
               {loading ? (

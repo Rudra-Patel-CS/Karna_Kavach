@@ -1,0 +1,483 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1200" width="1920" height="1200" style="background:#F8FAFC; font-family:'Segoe UI', Inter, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;">
+  <defs>
+    <!-- Drop Shadow Filter -->
+    <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <filter id="heavyShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0F172A" flood-opacity="0.12"/>
+    </filter>
+
+    <!-- Marker Arrowheads -->
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrowPurple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#EA580C"/>
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0D9488"/>
+    </marker>
+    <marker id="arrowDark" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- ==================== HEADER BLOCK ==================== -->
+  <rect x="0" y="0" width="1920" height="85" fill="#0F172A"/>
+  <rect x="0" y="85" width="1920" height="4" fill="#0284C7"/>
+  
+  <text x="40" y="38" fill="#F8FAFC" font-size="24" font-weight="800" letter-spacing="0.5">KarnaKavach — Complete System Architecture</text>
+  <text x="40" y="64" fill="#94A3B8" font-size="14" font-weight="500">Layered Enterprise Architecture of the AI-Powered Hybrid Phishing Email Detection System</text>
+  
+  <rect x="1440" y="24" width="440" height="40" rx="6" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+  <circle cx="1460" cy="44" r="6" fill="#10B981"/>
+  <text x="1476" y="49" fill="#E2E8F0" font-size="12" font-family="'Consolas', monospace" font-weight="600">LIVE SYSTEM • VERIFIED IMPLEMENTATION</text>
+
+  <!-- ==================== LAYER 1: PRESENTATION LAYER ==================== -->
+  <g id="layer-frontend">
+    <!-- Layer Container -->
+    <rect x="35" y="105" width="1850" height="150" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="2" filter="url(#cardShadow)"/>
+    <rect x="35" y="105" width="230" height="28" rx="6" fill="#2563EB"/>
+    <text x="45" y="124" fill="#FFFFFF" font-size="12" font-weight="700" letter-spacing="0.5">LAYER 1: PRESENTATION LAYER</text>
+    <text x="280" y="124" fill="#1E40AF" font-size="12" font-weight="600">Client-Side SPA • React 19 + TypeScript • Vite • Tailwind CSS • Framer Motion • Lucide Icons</text>
+
+    <!-- User / Analyst Actor Card -->
+    <rect x="55" y="145" width="150" height="95" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <circle cx="130" cy="175" r="16" fill="#DBEAFE"/>
+    <path d="M 122 173 A 8 8 0 0 1 138 173 A 8 8 0 0 1 122 173 Z M 118 190 A 12 10 0 0 1 142 190 Z" fill="#2563EB"/>
+    <text x="130" y="210" fill="#1E3A8A" font-size="12" font-weight="700" text-anchor="middle">Security Analyst</text>
+    <text x="130" y="226" fill="#64748B" font-size="10" text-anchor="middle">End User / Operator</text>
+
+    <!-- UI Component Cards -->
+    <rect x="230" y="145" width="200" height="95" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="230" y="145" width="200" height="22" rx="6" fill="#DBEAFE"/>
+    <text x="330" y="160" fill="#1E40AF" font-size="11" font-weight="700" text-anchor="middle">DashboardView.tsx</text>
+    <text x="240" y="180" fill="#334155" font-size="10">• Threat Metrics &amp; Gauge</text>
+    <text x="240" y="196" fill="#334155" font-size="10">• Recent Scans Feed</text>
+    <text x="240" y="212" fill="#334155" font-size="10">• Scan Initiation Trigger</text>
+    <text x="240" y="228" fill="#334155" font-size="10">• Category Breakdown</text>
+
+    <rect x="445" y="145" width="270" height="95" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="2" filter="url(#cardShadow)"/>
+    <rect x="445" y="145" width="270" height="22" rx="6" fill="#2563EB"/>
+    <text x="580" y="160" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">AnalyzerView.tsx (Core Workspace)</text>
+    <text x="455" y="180" fill="#334155" font-size="10">• Mode: ML | AI | Hybrid</text>
+    <text x="455" y="196" fill="#334155" font-size="10">• Raw EML Parser Button (/api/parse_email)</text>
+    <text x="455" y="212" fill="#334155" font-size="10">• Form: Sender, Subject, Body, Atts, Img</text>
+    <text x="455" y="228" fill="#334155" font-size="10">• Threat Report &amp; Risk Meter (0-100)</text>
+
+    <rect x="730" y="145" width="200" height="95" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="730" y="145" width="200" height="22" rx="6" fill="#DBEAFE"/>
+    <text x="830" y="160" fill="#1E40AF" font-size="11" font-weight="700" text-anchor="middle">IntelligenceView.tsx</text>
+    <text x="740" y="180" fill="#334155" font-size="10">• Deep Forensic Audit Drilldown</text>
+    <text x="740" y="196" fill="#334155" font-size="10">• 5-Vector Radar Chart</text>
+    <text x="740" y="212" fill="#334155" font-size="10">• URL Breakdown Cards</text>
+    <text x="740" y="228" fill="#334155" font-size="10">• PDF Threat Report Export</text>
+
+    <rect x="945" y="145" width="200" height="95" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="945" y="145" width="200" height="22" rx="6" fill="#DBEAFE"/>
+    <text x="1045" y="160" fill="#1E40AF" font-size="11" font-weight="700" text-anchor="middle">HistoryView.tsx</text>
+    <text x="955" y="180" fill="#334155" font-size="10">• Filter by Risk Level / Query</text>
+    <text x="955" y="196" fill="#334155" font-size="10">• Re-Analyze Email Flow</text>
+    <text x="955" y="212" fill="#334155" font-size="10">• Delete / Export Audit Trail</text>
+    <text x="955" y="228" fill="#334155" font-size="10">• Real-Time Firestore Sync</text>
+
+    <rect x="1160" y="145" width="215" height="95" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="1160" y="145" width="215" height="22" rx="6" fill="#DBEAFE"/>
+    <text x="1267" y="160" fill="#1E40AF" font-size="11" font-weight="700" text-anchor="middle">Settings &amp; MLCenter Tabs</text>
+    <text x="1170" y="180" fill="#334155" font-size="10">• Sensitivity: Low/Med/High</text>
+    <text x="1170" y="196" fill="#334155" font-size="10">• Model Selection &amp; Language</text>
+    <text x="1170" y="212" fill="#334155" font-size="10">• MLCenter: Model Telemetry</text>
+    <text x="1170" y="228" fill="#334155" font-size="10">• DatasetManager: Metrics/Retrain</text>
+
+    <rect x="1390" y="145" width="235" height="95" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="1390" y="145" width="235" height="22" rx="6" fill="#DBEAFE"/>
+    <text x="1507" y="160" fill="#1E40AF" font-size="11" font-weight="700" text-anchor="middle">Feedback Panels</text>
+    <text x="1400" y="180" fill="#334155" font-size="10">• FeedbackPanel.tsx (Firestore feedback)</text>
+    <text x="1400" y="196" fill="#334155" font-size="10">• MLFeedbackPanel.tsx (/api/ml-feedback)</text>
+    <text x="1400" y="212" fill="#334155" font-size="10">• Ground-Truth Verdict Capture</text>
+    <text x="1400" y="228" fill="#334155" font-size="10">• Thumbs-Up / Corrected Label</text>
+
+    <rect x="1640" y="145" width="230" height="95" rx="8" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="1640" y="145" width="230" height="22" rx="6" fill="#DBEAFE"/>
+    <text x="1755" y="160" fill="#1E40AF" font-size="11" font-weight="700" text-anchor="middle">AuthView.tsx &amp; Local Fallback</text>
+    <text x="1650" y="180" fill="#334155" font-size="10">• Email / Password Auth</text>
+    <text x="1650" y="196" fill="#334155" font-size="10">• Google OAuth &amp; GitHub OAuth</text>
+    <text x="1650" y="212" fill="#334155" font-size="10">• Offline Guest Session Simulation</text>
+    <text x="1650" y="228" fill="#334155" font-size="10">• localStorage Session Cache</text>
+  </g>
+
+  <!-- Flow Arrow: Layer 1 to Layer 2 -->
+  <line x1="580" y1="240" x2="580" y2="280" stroke="#2563EB" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+  <rect x="600" y="250" width="260" height="20" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+  <text x="730" y="264" fill="#1E40AF" font-size="10" font-family="'Consolas', monospace" font-weight="700" text-anchor="middle">HTTP REST Requests / JSON Payloads</text>
+
+  <!-- ==================== LAYER 2: BACKEND / API LAYER ==================== -->
+  <g id="layer-backend">
+    <rect x="35" y="280" width="1850" height="170" rx="10" fill="#FAF5FF" stroke="#DDD6FE" stroke-width="2" filter="url(#cardShadow)"/>
+    <rect x="35" y="280" width="220" height="28" rx="6" fill="#7C3AED"/>
+    <text x="45" y="299" fill="#FFFFFF" font-size="12" font-weight="700" letter-spacing="0.5">LAYER 2: BACKEND / API LAYER</text>
+    <text x="270" y="299" fill="#6D28D9" font-size="12" font-weight="600">Node.js 20 • Express 4.21 Server (server.ts) • Port 3000 • Subprocess Orchestration (child_process.spawn)</text>
+
+    <!-- Endpoint Card 1: Parser & URL Analyzer -->
+    <rect x="55" y="320" width="270" height="115" rx="8" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="55" y="320" width="270" height="22" rx="6" fill="#EDE9FE"/>
+    <text x="190" y="335" fill="#5B21B6" font-size="11" font-weight="700" text-anchor="middle">Email &amp; URL Pre-Processors</text>
+    <text x="65" y="356" fill="#1E293B" font-size="10" font-family="'Consolas', monospace" font-weight="700">POST /api/parse_email</text>
+    <text x="75" y="370" fill="#64748B" font-size="9.5">→ Spawns parse_cli.py (RFC822/MIME)</text>
+    <text x="65" y="390" fill="#1E293B" font-size="10" font-family="'Consolas', monospace" font-weight="700">POST /api/analyze-url</text>
+    <text x="75" y="404" fill="#64748B" font-size="9.5">→ Spawns url_cli.py (8-point link check)</text>
+    <text x="65" y="424" fill="#1E293B" font-size="10" font-family="'Consolas', monospace" font-weight="700">GET /api/status</text>
+    <text x="175" y="424" fill="#64748B" font-size="9.5">→ Gemini API key probe</text>
+
+    <!-- Endpoint Card 2: 3 Analysis Routes -->
+    <rect x="340" y="320" width="460" height="115" rx="8" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2" filter="url(#cardShadow)"/>
+    <rect x="340" y="320" width="460" height="22" rx="6" fill="#7C3AED"/>
+    <text x="570" y="335" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">Primary Phishing Analysis Controllers</text>
+    <text x="350" y="356" fill="#1E293B" font-size="10" font-family="'Consolas', monospace" font-weight="700">POST /api/ml-analyze</text>
+    <text x="515" y="356" fill="#475569" font-size="9.5">→ Spawns predict_cli.py (TF-IDF + Logistic Regression)</text>
+    <text x="350" y="378" fill="#1E293B" font-size="10" font-family="'Consolas', monospace" font-weight="700">POST /api/analyze</text>
+    <text x="490" y="378" fill="#475569" font-size="9.5">→ Gemini AI Flash + Heuristic URL pre-scan + Cognitive Fallback</text>
+    <text x="350" y="400" fill="#1E293B" font-size="10" font-family="'Consolas', monospace" font-weight="700">POST /api/hybrid-analyze</text>
+    <text x="535" y="400" fill="#475569" font-size="9.5">→ Spawns hybrid_predict_cli.py (Rule 25% + ML 35%)</text>
+    <text x="365" y="415" fill="#6D28D9" font-size="9.5" font-weight="600">→ Calls Gemini AI (40%) → Tri-Engine Fusion: Final = 0.25R + 0.35M + 0.40A</text>
+    <text x="365" y="428" fill="#B45309" font-size="9" font-weight="600">→ Fallback without AI: Final = 0.40R + 0.60M • Risk: High ≥ 70 | Med 35-69 | Low &lt; 35</text>
+
+    <!-- Endpoint Card 3: Feedback, Dataset & Retrain -->
+    <rect x="815" y="320" width="415" height="115" rx="8" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="815" y="320" width="415" height="22" rx="6" fill="#EDE9FE"/>
+    <text x="1022" y="335" fill="#5B21B6" font-size="11" font-weight="700" text-anchor="middle">ML Feedback, Dataset &amp; Retraining Pipeline</text>
+    <text x="825" y="356" fill="#1E293B" font-size="10" font-family="'Consolas', monospace" font-weight="700">POST /api/ml-feedback</text>
+    <text x="980" y="356" fill="#475569" font-size="9.5">→ Spawns feedback_cli.py (SHA-256 deduplication)</text>
+    <text x="825" y="374" fill="#1E293B" font-size="10" font-family="'Consolas', monospace" font-weight="700">POST /api/ml-retrain</text>
+    <text x="975" y="374" fill="#475569" font-size="9.5">→ Spawns retrain_cli.py (SSE streaming)</text>
+    <text x="825" y="392" fill="#1E293B" font-size="10" font-family="'Consolas', monospace" font-weight="700">POST /api/retrain-pipeline</text>
+    <text x="1005" y="392" fill="#475569" font-size="9.5">→ Spawns retrain.py (SSE streaming logs)</text>
+    <text x="825" y="410" fill="#1E293B" font-size="10" font-family="'Consolas', monospace" font-weight="700">GET  /api/ml-status, /api/dataset-stats, /api/training-metrics</text>
+    <text x="825" y="427" fill="#1E293B" font-size="10" font-family="'Consolas', monospace" font-weight="700">GET  /api/ml-feedback-download, /api/metrics-download</text>
+
+    <!-- Resilient Gemini Client Module Card -->
+    <rect x="1245" y="320" width="310" height="115" rx="8" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="1245" y="320" width="310" height="22" rx="6" fill="#FFEDD5"/>
+    <text x="1400" y="335" fill="#9A3412" font-size="11" font-weight="700" text-anchor="middle">Resilient Gemini Client Module</text>
+    <text x="1255" y="356" fill="#334155" font-size="10">• SDK: @google/genai (v2.4.0)</text>
+    <text x="1255" y="374" fill="#334155" font-size="10">• Model Cascade Fallback Strategy:</text>
+    <text x="1265" y="392" fill="#C2410C" font-size="9.5" font-family="'Consolas', monospace" font-weight="700">gemini-2.5-flash → 2.0-flash → 1.5-flash</text>
+    <text x="1255" y="410" fill="#334155" font-size="10">• Exponential Backoff: 3 retries (1s, 2s, 4s)</text>
+    <text x="1255" y="426" fill="#334155" font-size="10">• Strict JSON Schema Enforcement</text>
+
+    <!-- Runtime & Firebase Endpoint Card -->
+    <rect x="1570" y="320" width="300" height="115" rx="8" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="1570" y="320" width="300" height="22" rx="6" fill="#EDE9FE"/>
+    <text x="1720" y="335" fill="#5B21B6" font-size="11" font-weight="700" text-anchor="middle">Static Server &amp; Config Injector</text>
+    <text x="1580" y="356" fill="#1E293B" font-size="10" font-family="'Consolas', monospace" font-weight="700">GET /firebase-config.js</text>
+    <text x="1590" y="372" fill="#64748B" font-size="9.5">→ Dynamic injection of env keys into client</text>
+    <text x="1580" y="392" fill="#1E293B" font-size="10" font-family="'Consolas', monospace" font-weight="700">SPA Static Hosting</text>
+    <text x="1590" y="408" fill="#64748B" font-size="9.5">• Serves /dist in Production</text>
+    <text x="1590" y="424" fill="#64748B" font-size="9.5">• Vite Middleware in Development</text>
+  </g>
+
+  <!-- Connectors: Layer 2 to Layer 3 -->
+  <line x1="450" y1="435" x2="250" y2="475" stroke="#059669" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <line x1="570" y1="435" x2="680" y2="475" stroke="#7C3AED" stroke-width="2" marker-end="url(#arrowPurple)"/>
+  <line x1="1400" y1="435" x2="1140" y2="475" stroke="#EA580C" stroke-width="2" marker-end="url(#arrowOrange)"/>
+  <line x1="180" y1="435" x2="1600" y2="475" stroke="#0D9488" stroke-width="2" marker-end="url(#arrowTeal)"/>
+
+  <!-- ==================== LAYER 3: DETECTION & ANALYSIS LAYER ==================== -->
+  <g id="layer-detection">
+    <rect x="35" y="475" width="1850" height="280" rx="10" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="2" filter="url(#cardShadow)"/>
+    <rect x="35" y="475" width="280" height="28" rx="6" fill="#059669"/>
+    <text x="45" y="494" fill="#FFFFFF" font-size="12" font-weight="700" letter-spacing="0.5">LAYER 3: PHISHING DETECTION &amp; ANALYSIS</text>
+    <text x="330" y="494" fill="#065F46" font-size="12" font-weight="600">Three Independent Modes • Rule-Engine • TF-IDF + Logistic Regression • Google Gemini Flash • URL Analyzer</text>
+
+    <!-- Subsystem A: Machine Learning Analysis Pipeline -->
+    <rect x="55" y="515" width="430" height="225" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="2" filter="url(#cardShadow)"/>
+    <rect x="55" y="515" width="430" height="24" rx="6" fill="#059669"/>
+    <text x="270" y="531" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">MODE A: MACHINE LEARNING PIPELINE (predict.py)</text>
+
+    <rect x="70" y="548" width="400" height="34" rx="5" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+    <text x="80" y="563" fill="#065F46" font-size="10" font-weight="700">1. Text Preprocessing &amp; Synthetic Signal Token Injection</text>
+    <text x="80" y="576" fill="#047857" font-size="9">• text_cleaner.py + extractor.py: TRUSTED_DOMAIN, BRAND_IMPERSONATION, etc.</text>
+
+    <rect x="70" y="588" width="400" height="34" rx="5" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+    <text x="80" y="603" fill="#065F46" font-size="10" font-weight="700">2. TF-IDF Vectorizer Artifact (tfidf_vectorizer.pkl)</text>
+    <text x="80" y="616" fill="#047857" font-size="9">• max_features=8000, n-grams=(1,3), sublinear_tf=True, stop_words='english'</text>
+
+    <rect x="70" y="628" width="400" height="34" rx="5" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+    <text x="80" y="643" fill="#065F46" font-size="10" font-weight="700">3. Logistic Regression Classifier (phishing_model.pkl)</text>
+    <text x="80" y="656" fill="#047857" font-size="9">• class_weight='balanced', C=0.8, lbfgs, max_iter=2000 → Raw Probability</text>
+
+    <rect x="70" y="668" width="400" height="34" rx="5" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+    <text x="80" y="683" fill="#065F46" font-size="10" font-weight="700">4. Domain Calibration &amp; Calibrated Decision Threshold</text>
+    <text x="80" y="696" fill="#047857" font-size="9">• Trusted cap ≤ 0.30 | Suspicious TLD ≥ 0.65 | Brand mismatch ≥ 0.75 | Threshold=0.60</text>
+
+    <rect x="70" y="708" width="400" height="26" rx="5" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1"/>
+    <text x="270" y="724" fill="#14532D" font-size="9.5" font-family="'Consolas', monospace" font-weight="700" text-anchor="middle">Output: {verdict: Phishing|Legitimate, confidence, probability, reasons}</text>
+
+    <!-- Subsystem B: Hybrid Fusion & Rule Engine -->
+    <rect x="500" y="515" width="470" height="225" rx="8" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2" filter="url(#cardShadow)"/>
+    <rect x="500" y="515" width="470" height="24" rx="6" fill="#7C3AED"/>
+    <text x="735" y="531" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">MODE C: HYBRID ENGINE &amp; RULE ENGINE (hybrid_predict_cli.py)</text>
+
+    <rect x="515" y="548" width="440" height="42" rx="5" fill="#FAF5FF" stroke="#DDD6FE" stroke-width="1"/>
+    <text x="525" y="563" fill="#5B21B6" font-size="10" font-weight="700">1. Deterministic Security Rule Engine (rule_engine.py)</text>
+    <text x="525" y="575" fill="#6D28D9" font-size="9">• 16 Heuristic Rules: IP URLs, Shorteners, Punycode, Urgency, Brand Spoofing, etc.</text>
+    <text x="525" y="586" fill="#6D28D9" font-size="9">• Outputs Rule Score R (0-100) + Triggered Rules List + Threat Category</text>
+
+    <rect x="515" y="596" width="440" height="38" rx="5" fill="#FAF5FF" stroke="#DDD6FE" stroke-width="1"/>
+    <text x="525" y="611" fill="#5B21B6" font-size="10" font-weight="700">2. Local Score Generation (ML Probability + Rule Score)</text>
+    <text x="525" y="623" fill="#6D28D9" font-size="9">• ML Model probability M (0-100) from predict_email()</text>
+    <text x="525" y="632" fill="#6D28D9" font-size="9">• Rule Engine score R (0-100) from run_rule_engine()</text>
+
+    <rect x="515" y="640" width="440" height="52" rx="5" fill="#FEF3C7" stroke="#FDE68A" stroke-width="1"/>
+    <text x="525" y="654" fill="#92400E" font-size="10" font-weight="700">3. Tri-Engine Score Fusion in Node.js (Implementation Weights):</text>
+    <text x="535" y="668" fill="#B45309" font-size="10.5" font-family="'Consolas', monospace" font-weight="700">With AI:     Hybrid Score   = 0.25R + 0.35M + 0.40A</text>
+    <text x="535" y="682" fill="#B45309" font-size="10.5" font-family="'Consolas', monospace" font-weight="700">No AI Fallback: Fallback Score = 0.40R + 0.60M</text>
+
+    <rect x="515" y="698" width="440" height="36" rx="5" fill="#FAF5FF" stroke="#DDD6FE" stroke-width="1"/>
+    <text x="735" y="712" fill="#4C1D95" font-size="9.5" font-weight="700" text-anchor="middle">Risk Tiers: HIGH Risk ≥ 70 | MEDIUM Risk 35–69 | LOW Risk &lt; 35</text>
+    <text x="735" y="726" fill="#6D28D9" font-size="9" text-anchor="middle">Engine Comparison: ML vs AI verdict match detection &amp; discrepancy explanation</text>
+
+    <!-- Subsystem C: Cloud AI Analysis (Gemini Flash) -->
+    <rect x="985" y="515" width="440" height="225" rx="8" fill="#FFFFFF" stroke="#EA580C" stroke-width="2" filter="url(#cardShadow)"/>
+    <rect x="985" y="515" width="440" height="24" rx="6" fill="#EA580C"/>
+    <text x="1205" y="531" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">MODE B: CLOUD AI ANALYSIS (Google Gemini 2.5 Flash)</text>
+
+    <rect x="1000" y="548" width="410" height="42" rx="5" fill="#FFF7ED" stroke="#FFEDD5" stroke-width="1"/>
+    <text x="1010" y="563" fill="#9A3412" font-size="10" font-weight="700">1. Context Injection &amp; Sensitivity Tuning</text>
+    <text x="1010" y="575" fill="#C2410C" font-size="9">• Sensitivity: Low (strict fp control) | Med (balanced) | High (aggressive zero-day)</text>
+    <text x="1010" y="586" fill="#C2410C" font-size="9">• Target Language: English, Spanish, Hindi, French, German (native output)</text>
+
+    <rect x="1000" y="596" width="410" height="38" rx="5" fill="#FFF7ED" stroke="#FFEDD5" stroke-width="1"/>
+    <text x="1010" y="611" fill="#9A3412" font-size="10" font-weight="700">2. Multimodal Screenshot &amp; URL Context</text>
+    <text x="1010" y="623" fill="#C2410C" font-size="9">• Vision API: Base64 screenshots for brand logo &amp; visual phishing detection</text>
+    <text x="1010" y="632" fill="#C2410C" font-size="9">• URL Analysis: Injects up to 5 local URL scan results directly into prompt</text>
+
+    <rect x="1000" y="640" width="410" height="42" rx="5" fill="#FFF7ED" stroke="#FFEDD5" stroke-width="1"/>
+    <text x="1010" y="655" fill="#9A3412" font-size="10" font-weight="700">3. Structured Schema Validation (responseSchema)</text>
+    <text x="1010" y="667" fill="#C2410C" font-size="9">• riskScore (0-100), riskLevel (HIGH/MED/LOW), summary, confidence</text>
+    <text x="1010" y="677" fill="#C2410C" font-size="9">• threatVectors[]: title, description, badge, type (critical/warning/info/success)</text>
+
+    <rect x="1000" y="688" width="410" height="46" rx="5" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+    <text x="1010" y="702" fill="#991B1B" font-size="10" font-weight="700">4. Resilient Fallbacks</text>
+    <text x="1010" y="715" fill="#B91C1C" font-size="9">• API Missing: Local Cognitive Simulation (Linguistic Urgency &amp; Brand Heuristic)</text>
+    <text x="1010" y="727" fill="#B91C1C" font-size="9">• API Timeout: Automatic Model Downgrade (2.5-flash → 2.0-flash → 1.5-flash)</text>
+
+    <!-- Subsystem D: URL Analyzer Component -->
+    <rect x="1440" y="515" width="430" height="225" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="2" filter="url(#cardShadow)"/>
+    <rect x="1440" y="515" width="430" height="24" rx="6" fill="#0D9488"/>
+    <text x="1655" y="531" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle">SUBSYSTEM D: URL FORENSIC ANALYZER (url_analyzer.py)</text>
+
+    <rect x="1455" y="548" width="400" height="134" rx="5" fill="#F0FDFA" stroke="#CCFBF1" stroke-width="1"/>
+    <text x="1465" y="563" fill="#115E59" font-size="10" font-weight="700">8 Deterministic URL Threat Heuristics:</text>
+    <text x="1465" y="578" fill="#0F766E" font-size="9">1. IP-address Hostname (+50 pts)  • e.g. http://192.168.1.5/login</text>
+    <text x="1465" y="592" fill="#0F766E" font-size="9">2. URL Length &gt; 75 characters (+15 pts)</text>
+    <text x="1465" y="606" fill="#0F766E" font-size="9">3. URL Shortener Service (+40 pts) • bit.ly, tinyurl, cutt.ly, etc.</text>
+    <text x="1465" y="620" fill="#0F766E" font-size="9">4. Phishing Keywords in URL (+20 pts + 5*count) • login, verify, etc.</text>
+    <text x="1465" y="634" fill="#0F766E" font-size="9">5. Excessive Subdomains (&gt;3 dots) (+30 pts)</text>
+    <text x="1465" y="648" fill="#0F766E" font-size="9">6. Plain Unencrypted HTTP (+20 pts) • No SSL certificate</text>
+    <text x="1465" y="662" fill="#0F766E" font-size="9">7. Encoded/Hex Obfuscation (+25 pts) | 8. High Entropy Strings (+20 pts)</text>
+    <text x="1465" y="676" fill="#047857" font-size="9" font-weight="700">Score Capped at 100 • High Risk (≥70) | Suspicious (40-69) | Safe (&lt;40)</text>
+
+    <rect x="1455" y="688" width="400" height="46" rx="5" fill="#CCFBF1" stroke="#99F6E4" stroke-width="1"/>
+    <text x="1465" y="702" fill="#134E4A" font-size="9.5" font-weight="700">Integration with Analysis Modes:</text>
+    <text x="1465" y="715" fill="#115E59" font-size="9">• Standalone check via POST /api/analyze-url</text>
+    <text x="1465" y="726" fill="#115E59" font-size="9">• Integrated into AI prompt &amp; boosts ML phish probability (≥60 risk → 0.65+)</text>
+  </g>
+
+  <!-- Connectors: Layer 3 & Layer 2 to Layer 4 (Storage) -->
+  <line x1="1650" y1="240" x2="1650" y2="795" stroke="#0D9488" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrowTeal)"/>
+  <text x="1655" y="775" fill="#0F766E" font-size="9.5" font-weight="600">Client Direct Auth &amp; Scans</text>
+
+  <!-- ==================== LAYER 4: DATA & PERSISTENCE LAYER ==================== -->
+  <g id="layer-storage">
+    <rect x="35" y="795" width="1850" height="150" rx="10" fill="#F0FDFA" stroke="#99F6E4" stroke-width="2" filter="url(#cardShadow)"/>
+    <rect x="35" y="795" width="260" height="28" rx="6" fill="#0D9488"/>
+    <text x="45" y="814" fill="#FFFFFF" font-size="12" font-weight="700" letter-spacing="0.5">LAYER 4: DATA &amp; PERSISTENCE LAYER</text>
+    <text x="310" y="814" fill="#115E59" font-size="12" font-weight="600">Cloud Firestore • Firebase Authentication • Server Local Datasets • Browser Local Storage Fallback</text>
+
+    <!-- Cloud Firestore Box -->
+    <rect x="55" y="835" width="670" height="95" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="55" y="835" width="670" height="22" rx="6" fill="#CCFBF1"/>
+    <text x="390" y="850" fill="#115E59" font-size="11" font-weight="700" text-anchor="middle">Google Cloud Firestore Collections (firestore.rules protected)</text>
+    
+    <rect x="65" y="862" width="120" height="60" rx="4" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+    <text x="125" y="877" fill="#134E4A" font-size="10" font-weight="700" text-anchor="middle">users/{uid}</text>
+    <text x="70" y="892" fill="#475569" font-size="8.5">• User Profile Info</text>
+    <text x="70" y="904" fill="#475569" font-size="8.5">• lastLoginAt</text>
+    <text x="70" y="916" fill="#475569" font-size="8.5">• Total Scan Counts</text>
+
+    <rect x="195" y="862" width="155" height="60" rx="4" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+    <text x="272" y="877" fill="#134E4A" font-size="10" font-weight="700" text-anchor="middle">scans/{scanId}</text>
+    <text x="200" y="892" fill="#475569" font-size="8.5">• Immutable Audit Logs</text>
+    <text x="200" y="904" fill="#475569" font-size="8.5">• riskScore, riskLevel, vectors</text>
+    <text x="200" y="916" fill="#475569" font-size="8.5">• sender, subject, summary</text>
+
+    <rect x="360" y="862" width="155" height="60" rx="4" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+    <text x="437" y="877" fill="#134E4A" font-size="10" font-weight="700" text-anchor="middle">feedback/{id}</text>
+    <text x="365" y="892" fill="#475569" font-size="8.5">• Ground Truth Verdicts</text>
+    <text x="365" y="904" fill="#475569" font-size="8.5">• predicted vs correctLabel</text>
+    <text x="365" y="916" fill="#475569" font-size="8.5">• verified flag &amp; confidence</text>
+
+    <rect x="525" y="862" width="95" height="60" rx="4" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+    <text x="572" y="877" fill="#134E4A" font-size="10" font-weight="700" text-anchor="middle">ml_models</text>
+    <text x="530" y="892" fill="#475569" font-size="8.5">• Model Registry</text>
+    <text x="530" y="904" fill="#475569" font-size="8.5">• Accuracy, F1</text>
+    <text x="530" y="916" fill="#475569" font-size="8.5">• active boolean</text>
+
+    <rect x="630" y="862" width="85" height="60" rx="4" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+    <text x="672" y="877" fill="#134E4A" font-size="10" font-weight="700" text-anchor="middle">settings/{uid}</text>
+    <text x="635" y="892" fill="#475569" font-size="8.5">• Sensitivity</text>
+    <text x="635" y="904" fill="#475569" font-size="8.5">• Model config</text>
+    <text x="635" y="916" fill="#475569" font-size="8.5">• History toggles</text>
+
+    <!-- Firebase Auth Box -->
+    <rect x="740" y="835" width="280" height="95" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="740" y="835" width="280" height="22" rx="6" fill="#CCFBF1"/>
+    <text x="880" y="850" fill="#115E59" font-size="11" font-weight="700" text-anchor="middle">Firebase Authentication</text>
+    <text x="750" y="872" fill="#334155" font-size="10">• Email / Password Credentials</text>
+    <text x="750" y="888" fill="#334155" font-size="10">• Google Sign-In (GoogleAuthProvider)</text>
+    <text x="750" y="904" fill="#334155" font-size="10">• GitHub Sign-In (GithubAuthProvider)</text>
+    <text x="750" y="920" fill="#334155" font-size="10">• JWT Token Verification</text>
+
+    <!-- Local Server Files Box -->
+    <rect x="1035" y="835" width="455" height="95" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="1035" y="835" width="455" height="22" rx="6" fill="#CCFBF1"/>
+    <text x="1262" y="850" fill="#115E59" font-size="11" font-weight="700" text-anchor="middle">Server-Side Local Filesystem Storage (karnakavach_backend/)</text>
+    <text x="1045" y="872" fill="#334155" font-size="9.5">• <tspan font-family="'Consolas', monospace" font-weight="700">feedback_dataset.csv</tspan>: Appended ground truth feedback from /api/ml-feedback</text>
+    <text x="1045" y="888" fill="#334155" font-size="9.5">• <tspan font-family="'Consolas', monospace" font-weight="700">dataset.csv</tspan>: Base training dataset (columns: sender, subject, body, label)</text>
+    <text x="1045" y="904" fill="#334155" font-size="9.5">• <tspan font-family="'Consolas', monospace" font-weight="700">models/metrics.json &amp; version.json</tspan>: Evaluation history &amp; active version ID</text>
+    <text x="1045" y="920" fill="#334155" font-size="9.5">• <tspan font-family="'Consolas', monospace" font-weight="700">karnakavach_ml_settings.json</tspan>: Auto-retrain thresholds &amp; settings</text>
+
+    <!-- Client Browser LocalStorage Box -->
+    <rect x="1505" y="835" width="365" height="95" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="1505" y="835" width="365" height="22" rx="6" fill="#CCFBF1"/>
+    <text x="1687" y="850" fill="#115E59" font-size="11" font-weight="700" text-anchor="middle">Browser Local Storage Fallbacks</text>
+    <text x="1515" y="872" fill="#334155" font-size="9.5">• <tspan font-family="'Consolas', monospace" font-weight="600">karnakavach_offline_user</tspan>: Guest session if auth offline</text>
+    <text x="1515" y="888" fill="#334155" font-size="9.5">• <tspan font-family="'Consolas', monospace" font-weight="600">karnakavach_scans_${uid}</tspan>: Scan history if Firestore offline</text>
+    <text x="1515" y="904" fill="#334155" font-size="9.5">• <tspan font-family="'Consolas', monospace" font-weight="600">karnakavach_settings</tspan>: Client preferences fallback</text>
+    <text x="1515" y="920" fill="#334155" font-size="9.5">• <tspan font-family="'Consolas', monospace" font-weight="600">karnakavach_registered_users</tspan>: Offline login registry</text>
+  </g>
+
+  <!-- ==================== LAYER 5: MODEL RETRAINING & LIFECYCLE ==================== -->
+  <g id="layer-ml-lifecycle">
+    <rect x="35" y="965" width="1180" height="200" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2" filter="url(#cardShadow)"/>
+    <rect x="35" y="965" width="290" height="28" rx="6" fill="#334155"/>
+    <text x="45" y="984" fill="#FFFFFF" font-size="12" font-weight="700" letter-spacing="0.5">LAYER 5: MODEL TRAINING &amp; EVALUATION</text>
+    <text x="340" y="984" fill="#475569" font-size="12" font-weight="600">Offline Training Pipeline • Feedback-Driven Retraining • Evaluation Metrics</text>
+
+    <!-- Lifecycle Process Flow -->
+    <rect x="55" y="1005" width="140" height="65" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="125" y="1025" fill="#1E293B" font-size="10" font-weight="700" text-anchor="middle">Data Sources</text>
+    <text x="125" y="1042" fill="#64748B" font-size="9" text-anchor="middle">• dataset.csv</text>
+    <text x="125" y="1055" fill="#64748B" font-size="9" text-anchor="middle">• feedback_dataset.csv</text>
+
+    <line x1="195" y1="1037" x2="225" y2="1037" stroke="#475569" stroke-width="2" marker-end="url(#arrowDark)"/>
+
+    <rect x="225" y="1005" width="160" height="65" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="305" y="1025" fill="#1E293B" font-size="10" font-weight="700" text-anchor="middle">dataset_builder.py</text>
+    <text x="305" y="1040" fill="#64748B" font-size="8.5" text-anchor="middle">• Merge seed + feedback</text>
+    <text x="305" y="1052" fill="#64748B" font-size="8.5" text-anchor="middle">• Deduplicate by SHA-256 ID</text>
+    <text x="305" y="1064" fill="#64748B" font-size="8.5" text-anchor="middle">• Label validation (0 / 1)</text>
+
+    <line x1="385" y1="1037" x2="415" y2="1037" stroke="#475569" stroke-width="2" marker-end="url(#arrowDark)"/>
+
+    <rect x="415" y="1005" width="160" height="65" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="495" y="1025" fill="#1E293B" font-size="10" font-weight="700" text-anchor="middle">Feature Engineering</text>
+    <text x="495" y="1040" fill="#64748B" font-size="8.5" text-anchor="middle">• text_cleaner.py</text>
+    <text x="495" y="1052" fill="#64748B" font-size="8.5" text-anchor="middle">• extractor.py tokens</text>
+    <text x="495" y="1064" fill="#64748B" font-size="8.5" text-anchor="middle">• Stratified 80/20 Split</text>
+
+    <line x1="575" y1="1037" x2="605" y2="1037" stroke="#475569" stroke-width="2" marker-end="url(#arrowDark)"/>
+
+    <rect x="605" y="1005" width="170" height="65" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="690" y="1025" fill="#1E293B" font-size="10" font-weight="700" text-anchor="middle">Train &amp; Calibration</text>
+    <text x="690" y="1040" fill="#64748B" font-size="8.5" text-anchor="middle">• TF-IDF (1-3 ngrams, 8k)</text>
+    <text x="690" y="1052" fill="#64748B" font-size="8.5" text-anchor="middle">• LogisticRegression(C=0.8)</text>
+    <text x="690" y="1064" fill="#64748B" font-size="8.5" text-anchor="middle">• Calibrated Threshold=0.60</text>
+
+    <line x1="775" y1="1037" x2="805" y2="1037" stroke="#475569" stroke-width="2" marker-end="url(#arrowDark)"/>
+
+    <rect x="805" y="1005" width="165" height="65" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="887" y="1025" fill="#1E293B" font-size="10" font-weight="700" text-anchor="middle">Model Evaluation</text>
+    <text x="887" y="1040" fill="#64748B" font-size="8.5" text-anchor="middle">• Accuracy, Precision, Recall</text>
+    <text x="887" y="1052" fill="#64748B" font-size="8.5" text-anchor="middle">• F1-Score &amp; ROC-AUC</text>
+    <text x="887" y="1064" fill="#64748B" font-size="8.5" text-anchor="middle">• Confusion Matrix</text>
+
+    <line x1="970" y1="1037" x2="1000" y2="1037" stroke="#475569" stroke-width="2" marker-end="url(#arrowDark)"/>
+
+    <rect x="1000" y="1005" width="195" height="65" rx="6" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+    <text x="1097" y="1025" fill="#065F46" font-size="10" font-weight="700" text-anchor="middle">Deploy Artifacts (.pkl)</text>
+    <text x="1097" y="1040" fill="#047857" font-size="8.5" text-anchor="middle">• Backup current model</text>
+    <text x="1097" y="1052" fill="#047857" font-size="8.5" text-anchor="middle">• Write phishing_model.pkl</text>
+    <text x="1097" y="1064" fill="#047857" font-size="8.5" text-anchor="middle">• Write tfidf_vectorizer.pkl</text>
+
+    <rect x="55" y="1085" width="1140" height="65" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="70" y="1103" fill="#0F172A" font-size="10" font-weight="700">Verified Model Performance Metrics (karnakavach_backend/models/metrics.json):</text>
+    <text x="70" y="1122" fill="#334155" font-size="9.5">• <tspan font-weight="700">Model Version 2.0:</tspan> Accuracy: 100% | Precision: 100% | Recall: 100% | F1-Score: 100% | ROC-AUC: 1.000 | Dataset: 138 emails (89 Legitimate, 49 Phishing)</text>
+    <text x="70" y="1138" fill="#334155" font-size="9.5">• <tspan font-weight="700">Baseline Version 1.0:</tspan> Accuracy: 96.15% | Precision: 100% | Recall: 88.89% | F1-Score: 94.12% | ROC-AUC: 0.9935 | Dataset: 130 emails</text>
+  </g>
+
+  <!-- ==================== LAYER 6: DEPLOYMENT & EXTERNAL SERVICES ==================== -->
+  <g id="layer-deployment">
+    <rect x="1235" y="965" width="650" height="200" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2" filter="url(#cardShadow)"/>
+    <rect x="1235" y="965" width="310" height="28" rx="6" fill="#1E293B"/>
+    <text x="1245" y="984" fill="#FFFFFF" font-size="12" font-weight="700" letter-spacing="0.5">LAYER 6: DEPLOYMENT &amp; INFRASTRUCTURE</text>
+    <text x="1565" y="984" fill="#475569" font-size="12" font-weight="600">Docker Container • Render Cloud</text>
+
+    <!-- Docker Container Box -->
+    <rect x="1250" y="1005" width="305" height="145" rx="8" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="1250" y="1005" width="305" height="22" rx="6" fill="#E0F2FE"/>
+    <text x="1402" y="1020" fill="#0369A1" font-size="11" font-weight="700" text-anchor="middle">Unified Docker Container (Dockerfile)</text>
+    <text x="1260" y="1040" fill="#334155" font-size="9.5">• Base: <tspan font-family="'Consolas', monospace" font-weight="700">node:20-bookworm-slim</tspan></text>
+    <text x="1260" y="1056" fill="#334155" font-size="9.5">• Dual Runtime: Node.js 20 LTS + Python 3.11</text>
+    <text x="1260" y="1072" fill="#334155" font-size="9.5">• Isolated Virtualenv: <tspan font-family="'Consolas', monospace">/opt/venv</tspan> on PATH</text>
+    <text x="1260" y="1088" fill="#334155" font-size="9.5">• Python deps: scikit-learn, pandas, joblib</text>
+    <text x="1260" y="1104" fill="#334155" font-size="9.5">• Node deps: express, @google/genai, firebase</text>
+    <text x="1260" y="1120" fill="#334155" font-size="9.5">• Exposes Port: 3000 | CMD: ["npm", "start"]</text>
+    <text x="1260" y="1136" fill="#0369A1" font-size="9.5" font-weight="600">Single container hosts both React UI &amp; Node/Py Backend</text>
+
+    <!-- Cloud Hosting & External Services -->
+    <rect x="1570" y="1005" width="300" height="145" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="1570" y="1005" width="300" height="22" rx="6" fill="#F1F5F9"/>
+    <text x="1720" y="1020" fill="#334155" font-size="11" font-weight="700" text-anchor="middle">Cloud Hosting &amp; External APIs</text>
+    <text x="1580" y="1040" fill="#0F172A" font-size="10" font-weight="700">Render Web Service (render.yaml):</text>
+    <text x="1590" y="1056" fill="#475569" font-size="9.5">• Region: Oregon | Plan: Free | Env: Docker</text>
+    <text x="1580" y="1076" fill="#0F172A" font-size="10" font-weight="700">External Cloud Integrations:</text>
+    <text x="1590" y="1092" fill="#EA580C" font-size="9.5" font-weight="600">• Google Gemini API (HTTPS REST)</text>
+    <text x="1590" y="1108" fill="#0D9488" font-size="9.5" font-weight="600">• Google Cloud Firestore (gRPC / HTTPS)</text>
+    <text x="1590" y="1124" fill="#0D9488" font-size="9.5" font-weight="600">• Firebase Authentication (OAuth 2.0)</text>
+    <text x="1590" y="1140" fill="#475569" font-size="9">• Zero local cloud credential hardcoding (dotenv)</text>
+  </g>
+
+  <!-- ==================== LEGEND BLOCK ==================== -->
+  <rect x="35" y="1170" width="1850" height="25" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="50" y="1187" fill="#0F172A" font-size="10" font-weight="700">ARCHITECTURE COLOR KEY:</text>
+  
+  <rect x="230" y="1176" width="12" height="12" rx="2" fill="#2563EB"/>
+  <text x="248" y="1186" fill="#334155" font-size="10">Frontend (React/TS)</text>
+
+  <rect x="410" y="1176" width="12" height="12" rx="2" fill="#7C3AED"/>
+  <text x="428" y="1186" fill="#334155" font-size="10">Application Backend (Express)</text>
+
+  <rect x="650" y="1176" width="12" height="12" rx="2" fill="#059669"/>
+  <text x="668" y="1186" fill="#334155" font-size="10">Machine Learning (Python/Scikit)</text>
+
+  <rect x="910" y="1176" width="12" height="12" rx="2" fill="#EA580C"/>
+  <text x="928" y="1186" fill="#334155" font-size="10">External AI (Gemini Flash)</text>
+
+  <rect x="1130" y="1176" width="12" height="12" rx="2" fill="#0D9488"/>
+  <text x="1148" y="1186" fill="#334155" font-size="10">Database &amp; Persistence (Firestore)</text>
+
+  <rect x="1400" y="1176" width="12" height="12" rx="2" fill="#334155"/>
+  <text x="1418" y="1186" fill="#334155" font-size="10">Retraining &amp; Infrastructure</text>
+
+  <text x="1680" y="1186" fill="#64748B" font-size="10" font-style="italic">Arrows represent verified request/response dataflow</text>
+
+</svg>

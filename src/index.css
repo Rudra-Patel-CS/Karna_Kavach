@@ -1,11 +1,13 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
 @import "tailwindcss";
 
-/* ─── Design Token Bindings ──────────────────────────────────────────────────
-   All tokens point to CSS variables so both dark and light themes work.
-   ─────────────────────────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────────────────────────────
+   KARNA KAVACH — Field Terminal theme
+   Ink paper / signal amber / oxidised mint. Editorial serif for statements,
+   Manrope for interface, mono for telemetry labels.
+   ───────────────────────────────────────────────────────────────────────────── */
 @theme {
-  /* Surface / background */
+  /* Surfaces */
   --color-background:                  var(--bg);
   --color-surface-dim:                 var(--surface-dim);
   --color-surface-bright:              var(--surface-bright);
@@ -21,215 +23,425 @@
   --color-outline:                     var(--outline);
   --color-outline-variant:             var(--outline-variant);
 
-  /* Brand / accent — these also adapt between modes */
+  /* Brand */
   --color-primary-fixed-dim:           var(--primary-fixed-dim);
   --color-primary-fixed:               var(--primary-fixed);
   --color-primary-container:           var(--primary-container);
   --color-on-primary-fixed:            var(--on-primary-fixed);
+  --color-on-primary-container:        var(--on-primary-container);
   --color-secondary-container:         var(--secondary-container);
   --color-secondary:                   var(--secondary);
   --color-error:                       var(--error);
   --color-error-container:             var(--error-container);
-  --color-on-primary-container:        var(--on-primary-container);
 
-  /* Fonts */
-  --font-sans:    "Plus Jakarta Sans", "Inter", ui-sans-serif, sans-serif;
-  --font-display: "Space Grotesk", sans-serif;
-  --font-mono:    "JetBrains Mono", monospace;
+  /* Extra accents */
+  --color-signal:                      var(--signal);
+  --color-mint:                        var(--mint);
+  --color-ink:                         var(--ink);
+
+  /* Type */
+  --font-sans:    "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-serif:   "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --font-mono:    "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-/* ─── DARK MODE (default) ─────────────────────────────────────────────────── */
+/* ─── DARK (default) ─────────────────────────────────────────────────────── */
 :root {
   color-scheme: dark;
 
-  /* Surfaces */
-  --bg:                         #09090b;
-  --surface-dim:                #141414;
-  --surface-bright:             #2a2a2a;
-  --surface-container-lowest:   #111111;   /* was #0a0a0a — lightened so text is visible */
-  --surface-container-low:      #1a1a1a;   /* was #171717 */
-  --surface-container:          #202020;   /* was #1e1e1e */
-  --surface-container-high:     #2a2a2a;   /* was #262626 */
-  --surface-container-highest:  #363636;   /* was #323232 */
+  --bg:                         #070a0c;
+  --surface-dim:                #0a0f12;
+  --surface-bright:             #1d272c;
+  --surface-container-lowest:   #090d10;
+  --surface-container-low:      #0e1418;
+  --surface-container:          #131b20;
+  --surface-container-high:     #192329;
+  --surface-container-highest:  #212d34;
 
-  /* Text */
-  --on-surface:                 #f0f0f0;
-  --on-surface-variant:         #b0b0b0;
-  --outline:                    #808080;
-  --outline-variant:            #2e2e2e;
+  --on-surface:                 #eef2ef;
+  --on-surface-variant:         #9daaa6;
+  --outline:                    #71807c;
+  --outline-variant:            #232f32;
 
-  /* Brand */
-  --primary-fixed-dim:          #818cf8;
-  --primary-fixed:              #a5b4fc;
-  --primary-container:          #3730a3;
-  --on-primary-fixed:           #ffffff;
-  --on-primary-container:       #ffffff;
-  --secondary-container:        #3b0764;
-  --secondary:                  #c084fc;
-  --error:                      #f87171;
-  --error-container:            #7f1d1d;
+  --signal:                     #efb35f;
+  --mint:                       #7fe0c1;
+  --ink:                        #0b0803;
+
+  --primary-fixed-dim:          #efb35f;
+  --primary-fixed:              #ffd59a;
+  --primary-container:          #3b2a12;
+  --on-primary-fixed:           #140d04;
+  --on-primary-container:       #ffd9a8;
+  --secondary-container:        #10362f;
+  --secondary:                  #7fe0c1;
+  --error:                      #ff8d88;
+  --error-container:            #47171a;
+
+  --glass-bg:                   rgba(13, 19, 23, 0.72);
+  --glass-border:              rgba(239, 179, 95, 0.14);
+  --card-shadow:                0 1px 0 rgba(255, 255, 255, 0.02);
+  --card-shadow-hover:          0 18px 40px -28px rgba(0, 0, 0, 0.9);
+  --grid-line:                  rgba(239, 179, 95, 0.045);
 }
 
-/* ─── LIGHT MODE ──────────────────────────────────────────────────────────── */
+/* ─── LIGHT ──────────────────────────────────────────────────────────────── */
 :root[data-theme="light"] {
   color-scheme: light;
 
-  /* Surfaces */
-  --bg:                         #f8f9fc;
-  --surface-dim:                #eef0f5;
-  --surface-bright:             #ffffff;
-  --surface-container-lowest:   #ffffff;
-  --surface-container-low:      #f0f2f7;
-  --surface-container:          #e4e7ef;
-  --surface-container-high:     #d6dae6;
-  --surface-container-highest:  #c8cdd9;
+  --bg:                         #f4f1e9;
+  --surface-dim:                #ebe7dc;
+  --surface-bright:             #fffdf8;
+  --surface-container-lowest:   #fffdf8;
+  --surface-container-low:      #faf7ef;
+  --surface-container:          #f0ece1;
+  --surface-container-high:     #e4dfd2;
+  --surface-container-highest:  #d7d1c2;
 
-  /* Text */
-  --on-surface:                 #0f1117;
-  --on-surface-variant:         #3d4460;
-  --outline:                    #6b7280;
-  --outline-variant:            #cbd5e1;
+  --on-surface:                 #11181a;
+  --on-surface-variant:         #4b5654;
+  --outline:                    #77827e;
+  --outline-variant:            #d5d0c4;
 
-  /* Brand — keep indigo accent, adjust for light backgrounds */
-  --primary-fixed-dim:          #4f46e5;
-  --primary-fixed:              #3730a3;
-  --primary-container:          #e0e7ff;
-  --on-primary-fixed:           #ffffff;
-  --on-primary-container:       #1e1b4b;
-  --secondary-container:        #f3e8ff;
-  --secondary:                  #7c3aed;
-  --error:                      #dc2626;
-  --error-container:            #fee2e2;
+  --signal:                     #9a5a0c;
+  --mint:                       #0f6f59;
+  --ink:                        #fffdf8;
+
+  --primary-fixed-dim:          #9a5a0c;
+  --primary-fixed:              #7c4606;
+  --primary-container:          #f5e2c4;
+  --on-primary-fixed:           #fffdf8;
+  --on-primary-container:       #2b1a05;
+  --secondary-container:        #d6efe6;
+  --secondary:                  #0f6f59;
+  --error:                      #b42318;
+  --error-container:            #fee4e2;
+
+  --glass-bg:                   rgba(255, 253, 248, 0.82);
+  --glass-border:              rgba(17, 24, 26, 0.10);
+  --card-shadow:                0 1px 2px rgba(17, 24, 26, 0.04);
+  --card-shadow-hover:          0 18px 40px -30px rgba(17, 24, 26, 0.35);
+  --grid-line:                  rgba(17, 24, 26, 0.05);
 }
 
-/* ─── GLASS PANEL ─────────────────────────────────────────────────────────── */
-@layer utilities {
+/* ─── Base ───────────────────────────────────────────────────────────────── */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 
+body {
+  background-color: var(--bg);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  background-image:
+    radial-gradient(900px 520px at 8% -6%, rgba(239, 179, 95, 0.09), transparent 62%),
+    radial-gradient(820px 560px at 100% 0%, rgba(127, 224, 193, 0.055), transparent 58%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: auto, auto, 64px 64px, 64px 64px;
+  background-attachment: fixed;
+}
+
+::selection {
+  background: rgba(239, 179, 95, 0.28);
+  color: var(--on-surface);
+}
+
+h1, h2, h3, h4 {
+  text-wrap: balance;
+}
+
+button, a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ─── Components ─────────────────────────────────────────────────────────── */
+@layer utilities {
   .glass-panel {
     background: var(--glass-bg);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--glass-border);
   }
 
-  /* Bento cards */
   .bento-card {
-    background-color: var(--surface-container-low);
-    backdrop-filter: blur(12px);
+    background:
+      linear-gradient(165deg, rgba(255, 255, 255, 0.022), transparent 42%),
+      var(--surface-container-low);
     border: 1px solid var(--outline-variant);
-    border-radius: 1.5rem;
+    border-radius: 18px;
     padding: 1.5rem;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: border-color 0.35s ease, transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.35s ease;
     box-shadow: var(--card-shadow);
   }
 
   .bento-card:hover {
-    border-color: rgba(99, 102, 241, 0.5);
-    background-color: var(--surface-container);
+    border-color: rgba(239, 179, 95, 0.34);
+    transform: translateY(-2px);
     box-shadow: var(--card-shadow-hover);
   }
 
   .bento-card-indigo {
-    background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
-    border-radius: 1.5rem;
+    background:
+      radial-gradient(420px 260px at 88% -10%, rgba(239, 179, 95, 0.24), transparent 65%),
+      linear-gradient(155deg, #1a1510 0%, #0d1114 58%, #0a0e11 100%);
+    border: 1px solid rgba(239, 179, 95, 0.24);
+    border-radius: 18px;
     padding: 2rem;
     position: relative;
     overflow: hidden;
-    color: #ffffff;
-    box-shadow: 0 8px 30px -4px rgba(79, 70, 229, 0.35);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    color: var(--on-surface);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: border-color 0.35s ease, transform 0.35s ease;
   }
 
   .bento-card-indigo:hover {
+    border-color: rgba(239, 179, 95, 0.5);
     transform: translateY(-2px);
-    box-shadow: 0 12px 40px -4px rgba(79, 70, 229, 0.5);
   }
 
   .glass-panel-active {
-    border: 1px solid transparent;
-    background-image: linear-gradient(var(--surface-container), var(--surface-container)),
-                      linear-gradient(to right, #818cf8, #4f46e5);
-    background-origin: border-box;
-    background-clip: padding-box, border-box;
-    box-shadow: 0 0 15px rgba(99, 102, 241, 0.2);
+    border: 1px solid rgba(239, 179, 95, 0.55);
+    box-shadow: 0 0 0 1px rgba(239, 179, 95, 0.12), 0 20px 45px -32px rgba(239, 179, 95, 0.4);
   }
 
-  /* ─── Scrollbar ─────────────────────────────────────────────────────────── */
-  ::-webkit-scrollbar       { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: var(--surface-container-low); }
-  ::-webkit-scrollbar-thumb { background: var(--outline-variant); border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: #4f46e5; }
+  /* Editorial eyebrow label */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--on-surface-variant);
+  }
+
+  .eyebrow-signal {
+    color: var(--signal);
+  }
+
+  /* Hairline rule with a small tick */
+  .hairline {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--outline-variant) 12%, var(--outline-variant) 88%, transparent);
+  }
+
+  .display-serif {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+  }
+
+  /* Buttons */
+  .btn-signal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0.9rem 1.4rem;
+    border-radius: 10px;
+    background: var(--signal);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    border: 1px solid transparent;
+    transition: transform 0.2s ease, box-shadow 0.25s ease, background 0.25s ease;
+    box-shadow: 0 14px 34px -20px rgba(239, 179, 95, 0.75);
+    cursor: pointer;
+  }
+
+  .btn-signal:hover {
+    background: var(--primary-fixed);
+    transform: translateY(-1px);
+    box-shadow: 0 18px 40px -20px rgba(239, 179, 95, 0.85);
+  }
+
+  .btn-signal:active {
+    transform: translateY(0);
+  }
+
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0.85rem 1.3rem;
+    border-radius: 10px;
+    border: 1px solid var(--outline-variant);
+    color: var(--on-surface);
+    background: transparent;
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    transition: border-color 0.25s ease, background 0.25s ease;
+    cursor: pointer;
+  }
+
+  .btn-outline:hover {
+    border-color: rgba(239, 179, 95, 0.5);
+    background: rgba(239, 179, 95, 0.06);
+  }
+
+  /* Numbered feature card corner ticks */
+  .tick-card {
+    position: relative;
+  }
+
+  .tick-card::before,
+  .tick-card::after {
+    content: "";
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border-color: rgba(239, 179, 95, 0.55);
+    border-style: solid;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+
+  .tick-card::before {
+    top: 10px;
+    right: 10px;
+    border-width: 1px 1px 0 0;
+  }
+
+  .tick-card::after {
+    bottom: 10px;
+    left: 10px;
+    border-width: 0 0 1px 1px;
+  }
+
+  .tick-card:hover::before,
+  .tick-card:hover::after {
+    opacity: 1;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.6rem;
+    border: 1px solid var(--outline-variant);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--on-surface-variant);
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .chip-signal {
+    border-color: rgba(239, 179, 95, 0.35);
+    color: var(--signal);
+    background: rgba(239, 179, 95, 0.07);
+  }
+
+  .chip-mint {
+    border-color: rgba(127, 224, 193, 0.32);
+    color: var(--mint);
+    background: rgba(127, 224, 193, 0.06);
+  }
+
+  /* Dotted coordinate grid for hero panels */
+  .coord-grid {
+    background-image: radial-gradient(rgba(239, 179, 95, 0.22) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  /* Thin animated scanning line */
+  .scanline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(239, 179, 95, 0.7), transparent);
+    animation: scanline 4.5s linear infinite;
+  }
+
+  /* Tour spotlight */
+  .tour-spot {
+    position: fixed;
+    z-index: 120;
+    border-radius: 14px;
+    border: 1px solid rgba(239, 179, 95, 0.9);
+    box-shadow: 0 0 0 9999px rgba(4, 7, 9, 0.82), 0 0 0 4px rgba(239, 179, 95, 0.12);
+    transition: top 0.25s ease, left 0.25s ease, width 0.25s ease, height 0.25s ease;
+    pointer-events: none;
+  }
+
+  .tour-pulse {
+    position: absolute;
+    inset: -6px;
+    border-radius: 18px;
+    border: 1px solid rgba(239, 179, 95, 0.45);
+    animation: tourPulse 2.2s ease-out infinite;
+  }
+
+  /* subtle film grain */
+  .grain {
+    position: relative;
+  }
+
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.35;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar       { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--outline-variant); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--signal); }
 }
 
-/* ─── Dark mode: improve input field contrast ────────────────────────────── */
-:root {
-  /* Input fields in dark mode: lift the background slightly so text is legible */
-  --input-bg: #1a1a1e;
-}
-
-/* Override the surface-container-lowest for inputs in dark mode to be slightly lighter */
-.bg-surface-container-lowest {
-  background-color: var(--surface-container-lowest);
-}
-
-/* ─── Per-theme glass values ─────────────────────────────────────────────── */
-:root {
-  --glass-bg:          rgba(20, 20, 20, 0.55);
-  --glass-border:      rgba(255, 255, 255, 0.05);
-  --card-shadow:       0 4px 20px -2px rgba(0, 0, 0, 0.4);
-  --card-shadow-hover: 0 10px 30px -4px rgba(0, 0, 0, 0.5);
-}
-
+/* ─── Light-mode readability fixes for legacy views ──────────────────────── */
 :root[data-theme="light"] {
-  --glass-bg:          rgba(255, 255, 255, 0.75);
-  --glass-border:      rgba(0, 0, 0, 0.08);
-  --card-shadow:       0 2px 12px -2px rgba(0, 0, 0, 0.08);
-  --card-shadow-hover: 0 8px 24px -4px rgba(0, 0, 0, 0.12);
-}
-
-/* ─── Base element overrides for light mode ──────────────────────────────── */
-:root[data-theme="light"] {
-  /* Make sure <select> dropdowns are readable */
   select {
     background-color: var(--surface-container-lowest);
     color: var(--on-surface);
   }
 
-  /* Input / textarea readable in light */
   input, textarea {
     color: var(--on-surface);
     background-color: var(--surface-container-lowest);
   }
 
-  /* Neutral-800 class override — hardcoded tailwind neutral-800 borders 
-     become outline-variant in light mode via the token, but we also 
-     override the hardcoded border colors in bento cards */
   .border-neutral-800 {
     border-color: var(--outline-variant) !important;
   }
 
-  /* Text that was white (#f5f5f5) in dark becomes dark in light */
   .text-neutral-100, .text-neutral-200, .text-neutral-300, .text-neutral-400 {
     color: var(--on-surface-variant);
   }
+
   .text-neutral-500 {
     color: var(--outline);
   }
 
-  /* Hardcoded dark backgrounds on elements */
   .bg-black\/40, .bg-black\/60, .bg-black\/80 {
     background-color: rgba(0, 0, 0, 0.06) !important;
   }
 
-  /* Make the sidebar readable */
   aside {
-    background-color: rgba(255, 255, 255, 0.8) !important;
+    background-color: rgba(255, 253, 248, 0.82) !important;
     border-right-color: var(--outline-variant) !important;
   }
 
-  /* Top bar */
   header {
-    background-color: rgba(248, 249, 252, 0.9) !important;
+    background-color: rgba(244, 241, 233, 0.9) !important;
     border-bottom-color: var(--outline-variant) !important;
   }
 }
@@ -238,4 +450,37 @@
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scanline {
+  0%   { top: 0%; opacity: 0; }
+  8%   { opacity: 0.9; }
+  92%  { opacity: 0.9; }
+  100% { top: 100%; opacity: 0; }
+}
+
+@keyframes tourPulse {
+  0%   { opacity: 0.8; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.035); }
+}
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.25; }
+}
+
+.animate-rise { animation: riseIn 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.animate-blink { animation: blink 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

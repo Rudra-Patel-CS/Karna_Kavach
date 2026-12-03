@@ -1,5 +1,5 @@
 # Use Debian-based Node.js LTS image
-FROM node:20-bookworm-slim
+FROM node:22-bookworm-slim
 
 # Install system dependencies (Python 3, pip, and venv)
 RUN apt-get update && apt-get install -y \
@@ -40,4 +40,4 @@ ENV NODE_ENV=production
 ENV PORT=3000
 
 # Run the Node Express server
-CMD ["npm", "start"]
+CMD ["python3", "scripts/start_backend.py"]

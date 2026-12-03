@@ -31,8 +31,20 @@ def train_pipeline(csv_path: str):
     # Handle missing sender if it's not present
     if 'sender' not in df.columns:
         df['sender'] = ''
-        
-    df.fillna('', inplace=True)
+
+    for col in ('sender', 'subject', 'body'):
+        df[col] = df[col].fillna('').astype(str)
+
+    df['label'] = pd.to_numeric(df['label'], errors='coerce')
+    df = df[df['label'].isin([0, 1])].copy()
+    df['label'] = df['label'].astype(int)
+
+    if len(df) < 10:
+        print(f"Not enough valid labelled rows ({len(df)}). Need at least 10.")
+        return
+    if df['label'].nunique() < 2:
+        print("Dataset must contain both Legitimate and Phishing examples.")
+        return
     
     print("Extracting features...")
     # Apply feature extraction
@@ -59,10 +71,10 @@ def train_pipeline(csv_path: str):
     
     # Metrics
     acc = accuracy_score(y_test, y_pred)
-    prec = precision_score(y_test, y_pred)
-    rec = recall_score(y_test, y_pred)
-    f1 = f1_score(y_test, y_pred)
-    auc = roc_auc_score(y_test, y_prob)
+    prec = precision_score(y_test, y_pred, zero_division=0)
+    rec = recall_score(y_test, y_pred, zero_division=0)
+    f1 = f1_score(y_test, y_pred, zero_division=0)
+    auc = roc_auc_score(y_test, y_prob) if len(set(y_test)) > 1 else 0.0
     cm = confusion_matrix(y_test, y_pred)
     
     print(f"--- Evaluation Metrics ---")

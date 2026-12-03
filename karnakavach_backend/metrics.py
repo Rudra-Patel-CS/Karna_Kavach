@@ -10,7 +10,7 @@ import os
 import sys
 import json
 
-BACKEND_DIR  = os.path.dirname(os.path.abspath(__file__))
+BACKEND_DIR  = (os.environ.get("KARNA_DATA_DIR") or os.path.dirname(os.path.abspath(__file__)))
 METRICS_PATH = os.path.join(BACKEND_DIR, "models", "metrics.json")
 STATS_PATH   = os.path.join(BACKEND_DIR, "dataset_stats.json")
 

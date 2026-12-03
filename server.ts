@@ -1,7 +1,7 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
-import { spawn } from "child_process";
+import { spawn as spawnChild } from "child_process";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
@@ -18,7 +18,33 @@ process.env.PYTHONUTF8 = "1";
 const app = express();
 app.use(express.json({ limit: "50mb" }));
 
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT || 3000);
+const DATA_DIR = process.env.KARNA_DATA_DIR || path.join(process.cwd(), "karnakavach_backend");
+
+/** Return the active retraining lock, or null when no trainer is running. */
+function activeRetrainLock(): { pid?: number; created_at?: string; owner?: string } | null {
+  const lockPath = path.join(DATA_DIR, "models", ".retrain.lock");
+  try {
+    if (!fs.existsSync(lockPath)) return null;
+    const info = JSON.parse(fs.readFileSync(lockPath, "utf-8"));
+    const started = Date.parse(info.created_at || "");
+    if (!Number.isFinite(started)) return null;
+    const ageSeconds = (Date.now() - started) / 1000;
+    if (ageSeconds < 0 || ageSeconds > 900) return null;
+    return info;
+  } catch {
+    return null;
+  }
+}
+// Handle a missing Python executable without crashing the entire web server.
+const spawn: typeof spawnChild = ((...args: Parameters<typeof spawnChild>) => {
+  const child = spawnChild(...args);
+  child.on("error", (error) => console.error("Python process could not start:", error.message));
+  child.stdin?.on("error", () => {});
+  const timeout = setTimeout(() => child.kill(), 240_000);
+  child.on("close", () => clearTimeout(timeout));
+  return child;
+}) as typeof spawnChild;
 
 // Detect python command (python on Windows, python3 on Unix)
 const PYTHON_CMD = process.platform === "win32" ? "python" : "python3";
@@ -237,63 +263,7 @@ app.post("/api/analyze", async (req, res) => {
   const client = getGeminiClient();
 
   if (!client) {
-    // Elegant simulated fallback with highly personalized linguistic matching if API key is not present
-    console.warn("GEMINI_API_KEY is missing. Providing cognitive simulation...");
-    const isUrlSuspicious = urlAnalysisResults.some(u => u.risk_score >= 40);
-    const isMockSuspect = 
-      sender?.includes("security") || sender?.includes("update") || sender?.includes("billing") || sender?.includes("netflix") || sender?.includes("microsoft") ||
-      subject?.toLowerCase().includes("urgent") || subject?.toLowerCase().includes("suspended") || subject?.toLowerCase().includes("hold") || subject?.toLowerCase().includes("invoice") ||
-      body?.toLowerCase().includes("click here") || body?.toLowerCase().includes("verify your account") || body?.toLowerCase().includes("password reset") ||
-      (image && image.length > 0) || (images && images.length > 0) || isUrlSuspicious;
-
-    const calculatedScore = isMockSuspect ? Math.floor(Math.random() * 20) + 75 : Math.floor(Math.random() * 25) + 5;
-    const level = calculatedScore >= 70 ? "HIGH" : calculatedScore >= 35 ? "MEDIUM" : "LOW";
-
-    let simulatedVectors = isMockSuspect ? [
-      {
-        title: "Urgency Lingustics Alert",
-        description: "Contains critical keywords related to suspension, billing holds, or immediate invoices.",
-        badge: "Urgency Threat",
-        type: "critical"
-      },
-      {
-        title: "Identity Authenticity Warning",
-        description: "Sender handle doesn't align with high-trust secure patterns.",
-        badge: "Verification Flag",
-        type: "warning"
-      }
-    ] : [
-      {
-        title: "Baseline Behavioral Safe",
-        description: "Linguistic vectors remain in standard user conversational bounds.",
-        badge: "OK",
-        type: "success"
-      }
-    ];
-
-    if (isUrlSuspicious) {
-      simulatedVectors.push({
-        title: "Malicious Suspicious URLs",
-        description: "Analyzed embedded URLs and identified known scam trackers or obscured formatting.",
-        badge: "Link Phish",
-        type: "critical"
-      });
-    }
-
-    const simulatedResult = {
-      riskScore: calculatedScore,
-      riskLevel: level,
-      summary: `[DEMO MODE: SIMULATED COGNITIVE SCAN]\n\nThe system analyzed your inputs.\n- Sender Address: "${sender || "Unknown"}"\n- Subject Header: "${subject || "Unknown"}"\n\nIndicators identified: ${isMockSuspect ? "Urgency linguistics found. High-pressure language detects potential bait or impersonation." : "Standard friendly language matching standard low-danger baseline parameters. No Immediate indicators of social engineering."}`,
-      confidence: 88.4,
-      threatVectors: simulatedVectors,
-      urlAnalysis: urlAnalysisResults
-    };
-
-    return res.json({
-      ...simulatedResult,
-      isSimulated: true,
-      message: "Karna_Kavach Live Scan is in demo simulation mode because the GEMINI_API_KEY variable is not populated in AI Studio Settings."
-    });
+    return res.status(503).json({ error: "Gemini AI is not configured. Set GEMINI_API_KEY or select Machine Learning/Hybrid." });
   }
 
   // Real, fully-connected analysis with Gemini Flash
@@ -491,11 +461,94 @@ app.get("/api/ml-status", (req, res) => {
   });
 });
 
+// GET /api/auto-learning — self-learning telemetry for the UI
+app.get("/api/auto-learning", (req, res) => {
+  const scriptPath = path.join(process.cwd(), "karnakavach_backend", "auto_learning.py");
+  if (!fs.existsSync(scriptPath)) {
+    return res.status(500).json({ error: "Auto-learning engine not found." });
+  }
+  const pyProcess = spawn(PYTHON_CMD, [scriptPath, "status"]);
+  let dataStr = "";
+  pyProcess.stdout.on("data", (d) => { dataStr += d.toString(); });
+  pyProcess.on("close", () => {
+    try {
+      res.json(JSON.parse(dataStr));
+    } catch {
+      res.status(500).json({ error: "Failed to read auto-learning status." });
+    }
+  });
+});
+
+// POST /api/ml-upload-dataset — upload a custom CSV dataset for training
+app.post("/api/ml-upload-dataset", (req, res) => {
+  const { filename, csvContent } = req.body || {};
+  if (!csvContent || typeof csvContent !== "string") {
+    return res.status(400).json({ success: false, error: "CSV content is required." });
+  }
+
+  const lines = csvContent.split(/\r?\n/).filter((l: string) => l.trim().length > 0);
+  if (lines.length < 2) {
+    return res.status(400).json({ success: false, error: "CSV must include a header row and at least one data row." });
+  }
+
+  const headerCols = lines[0].split(",").map((h: string) => h.trim().replace(/^"|"$/g, "").toLowerCase());
+  const hasLabel = ["label", "class", "target", "correct_label", "correctlabel"].some((c) => headerCols.includes(c));
+  const hasText = ["body", "text", "content", "message", "subject", "title"].some((c) => headerCols.includes(c));
+
+  if (!hasLabel || !hasText) {
+    return res.status(400).json({
+      success: false,
+      error: "CSV must contain a 'label' column (0/1 or Legitimate/Phishing) and a 'body' or 'subject' column.",
+    });
+  }
+
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const uploadedPath = path.join(DATA_DIR, "uploaded_dataset.csv");
+    fs.writeFileSync(uploadedPath, csvContent, "utf-8");
+
+    const rowCount = lines.length - 1;
+    res.json({
+      success: true,
+      filename: filename || "uploaded_dataset.csv",
+      rows: rowCount,
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err?.message || "Failed to save uploaded dataset." });
+  }
+});
+
+// DELETE /api/ml-upload-dataset — remove any previously uploaded dataset
+app.delete("/api/ml-upload-dataset", (_req, res) => {
+  const uploadedPath = path.join(DATA_DIR, "uploaded_dataset.csv");
+  try {
+    if (fs.existsSync(uploadedPath)) {
+      fs.unlinkSync(uploadedPath);
+    }
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err?.message || "Failed to remove uploaded dataset." });
+  }
+});
+
 // POST /api/ml-retrain — triggers model retraining, streams progress via SSE
 app.post("/api/ml-retrain", (req, res) => {
   const scriptPath = path.join(process.cwd(), "karnakavach_backend", "retrain_cli.py");
   if (!fs.existsSync(scriptPath)) {
     return res.status(500).json({ error: "Retrain script not found." });
+  }
+  if (activeRetrainLock()) {
+    return res.status(409).json({ error: "The model is already learning from new scans. Try again in a moment.", retraining: true });
+  }
+
+  const { useUploaded, mode } = req.body || {};
+  const uploadedPath = path.join(DATA_DIR, "uploaded_dataset.csv");
+  const scriptArgs: string[] = [scriptPath];
+  if (useUploaded) {
+    if (!fs.existsSync(uploadedPath)) {
+      return res.status(400).json({ error: "No uploaded dataset found. Please upload a CSV dataset first." });
+    }
+    scriptArgs.push("--uploaded", uploadedPath, "--mode", mode === "replace" ? "replace" : "merge");
   }
 
   // Server-Sent Events for streaming progress
@@ -510,7 +563,7 @@ app.post("/api/ml-retrain", (req, res) => {
 
   send({ type: "start", message: "Retraining initiated..." });
 
-  const pyProcess = spawn(PYTHON_CMD, [scriptPath]);
+  const pyProcess = spawn(PYTHON_CMD, scriptArgs);
 
   pyProcess.stdout.on("data", (d) => {
     const lines = d.toString().split("\n").filter((l: string) => l.trim());
@@ -545,7 +598,7 @@ app.post("/api/ml-retrain", (req, res) => {
 // POST /api/ml-settings — save ML auto-retrain preferences
 app.post("/api/ml-settings", (req, res) => {
   const { autoRetrainThreshold } = req.body;
-  const settingsPath = path.join(process.cwd(), "karnakavach_ml_settings.json");
+  const settingsPath = path.join(DATA_DIR, "ml_settings.json");
   try {
     let existing: any = {};
     if (fs.existsSync(settingsPath)) {
@@ -561,7 +614,7 @@ app.post("/api/ml-settings", (req, res) => {
 
 // GET /api/ml-feedback-download — download feedback_dataset.csv
 app.get("/api/ml-feedback-download", (req, res) => {
-  const feedbackPath = path.join(process.cwd(), "karnakavach_backend", "feedback_dataset.csv");
+  const feedbackPath = path.join(DATA_DIR, "feedback_dataset.csv");
   if (!fs.existsSync(feedbackPath)) {
     return res.status(404).json({ error: "No feedback data collected yet." });
   }
@@ -640,7 +693,7 @@ app.post("/api/ml-analyze", (req, res) => {
 });
 
 // Route to serve Firebase configuration dynamically at runtime to the client
-app.get("/firebase-config.js", (req, res) => {
+app.get(["/firebase-config.js", "/api/firebase-config"], (req, res) => {
   const config = {
     apiKey:            process.env.VITE_FIREBASE_API_KEY            || process.env.FIREBASE_API_KEY || "",
     authDomain:        process.env.VITE_FIREBASE_AUTH_DOMAIN        || process.env.FIREBASE_AUTH_DOMAIN || "",
@@ -657,7 +710,7 @@ app.get("/firebase-config.js", (req, res) => {
 
 // Serve frontend assets in production / development
 async function startServer() {
-  if (process.env.NODE_ENV !== "production") {
+  if (process.argv.includes("--dev") || process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
@@ -708,7 +761,7 @@ app.post("/api/hybrid-analyze", async (req, res) => {
     hybridLocal = JSON.parse(localResult);
   } catch (err: any) {
     console.warn("[Hybrid] Local analysis failed:", err);
-    hybridLocal = { error: String(err), hybrid_score: 0, rule_score: 0, ml_probability: 0, rule_triggered: [], email_intel: {} };
+    return res.status(503).json({ error: "Local analysis is unavailable. Initialize the ML model with npm run setup:python." });
   }
 
   // Step 2: Run Gemini AI analysis
@@ -874,6 +927,9 @@ app.post("/api/retrain-pipeline", (req, res) => {
   if (!fs.existsSync(scriptPath)) {
     return res.status(500).json({ error: "retrain.py not found." });
   }
+  if (activeRetrainLock()) {
+    return res.status(409).json({ error: "The model is already learning from new scans. Try again in a moment.", retraining: true });
+  }
 
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
@@ -934,7 +990,7 @@ app.get("/api/training-metrics", (req, res) => {
 
 // GET /api/metrics-download — download metrics.json file
 app.get("/api/metrics-download", (req, res) => {
-  const metricsPath = path.join(process.cwd(), "karnakavach_backend", "models", "metrics.json");
+  const metricsPath = path.join(DATA_DIR, "models", "metrics.json");
   if (!fs.existsSync(metricsPath)) {
     return res.status(404).json({ error: "metrics.json not found." });
   }
@@ -945,4 +1001,5 @@ app.get("/api/metrics-download", (req, res) => {
 
 // ─── DATASET MANAGER + RETRAINING ENDPOINTS END ─────────────────────────────
 
-startServer();
+app.use("/api", (_req, res) => res.status(404).json({ error: "Unknown API endpoint." }));
+startServer().catch((error) => { console.error(error); process.exit(1); });

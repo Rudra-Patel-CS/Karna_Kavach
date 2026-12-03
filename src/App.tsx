@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import SplashView from "./components/SplashView";
 import AuthView from "./components/AuthView";
+import BriefingView from "./components/BriefingView";
+import ProductTour from "./components/ProductTour";
 import Sidebar from "./components/Sidebar";
 import DashboardView from "./components/DashboardView";
 import AnalyzerView from "./components/AnalyzerView";
@@ -8,7 +10,7 @@ import HistoryView from "./components/HistoryView";
 import IntelligenceView from "./components/IntelligenceView";
 import SettingsView from "./components/SettingsView";
 import { Scan } from "./types";
-import { Shield, Menu } from "lucide-react";
+import { Menu, Compass } from "lucide-react";
 import { 
   auth, 
   isDummy, 
@@ -23,13 +25,14 @@ import { onAuthStateChanged } from "firebase/auth";
 import { motion, AnimatePresence } from "motion/react";
 
 export default function App() {
-  const [viewState, setViewState] = useState<"splash" | "auth" | "app">("splash");
-  const [targetState, setTargetState] = useState<"auth" | "app">("auth");
+  const [viewState, setViewState] = useState<"splash" | "auth" | "briefing" | "app">("splash");
+  const [targetState, setTargetState] = useState<"auth" | "briefing">("auth");
   const [isSplashDone, setIsSplashDone] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [currentTab, setCurrentTab] = useState<string>("dashboard");
   const [scans, setScans] = useState<Scan[]>([]);
   const [hasApiKey, setHasApiKey] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   
   // Selected scan for full audit popup overlay details
   const [selectedScan, setSelectedScan] = useState<Scan | null>(null);
@@ -51,7 +54,7 @@ export default function App() {
       if (offlineUser) {
         try {
           setUser(JSON.parse(offlineUser));
-          setTargetState("app");
+          setTargetState("briefing");
         } catch {
           localStorage.removeItem("karnakavach_offline_user");
         }
@@ -69,7 +72,7 @@ export default function App() {
             photoURL: firebaseUser.photoURL || "https://lh3.googleusercontent.com/aida-public/AB6AXuD1Ub2i2kPA6x2n7uX3sac_HUxPuuPihELkEtU_WDJXZNfoamkbzL_p3-6VgkiA7KLESmH8fS2hcP5SZURTILu0JNUXpTN4W8D6CvwlzXXyCNIcI0iKH6HhpmNnmqup9C1GHLT5GvBiN_9sQFTI6cPxM57gajYoJ8mb9mSPeroIB4UskVCf7GcXPdv2o_snyjME8SsNVW2eiE1DkoaKSy8jrfyBcxzUZlQDoAiJO-5JhinWdxR5jnf1ss8Q7bKAXOsKD8tBaQj4v5lo",
             emailVerified: firebaseUser.emailVerified
           });
-          setTargetState("app");
+          setTargetState("briefing");
           // Ensure user profile exists and lastLoginAt is current on session restore
           createOrUpdateUserProfile(firebaseUser);
         } else {
@@ -80,9 +83,15 @@ export default function App() {
       return () => unsubscribeAuth();
     }
 
-    // 3. Ping core backend to inspect active environment configurators
+  }, []);
+
+  // Check the backend independently of the Firebase subscription cleanup above.
+  useEffect(() => {
     fetch("/api/status")
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Backend status unavailable");
+        return res.json();
+      })
       .then((data) => {
         if (data.hasApiKey) {
           setHasApiKey(true);
@@ -159,15 +168,31 @@ export default function App() {
 
   const handleAuthSuccess = (authenticatedUser: any) => {
     setUser(authenticatedUser);
+    setViewState("briefing");
+  };
+
+  const handleEnterApp = () => {
+    setCurrentTab("dashboard");
     setViewState("app");
   };
 
   const handleLogout = async () => {
     await logoutUser();
     setUser(null);
+    setTourOpen(false);
     setViewState("auth");
     setSidebarOpen(false);
   };
+
+  // The tour opens automatically every time an operator reaches the desk.
+  // It pauses on the welcome card and only closes through Finish or Skip.
+  useEffect(() => {
+    if (viewState !== "app") return;
+    const timer = window.setTimeout(() => setTourOpen(true), 700);
+    return () => window.clearTimeout(timer);
+  }, [viewState]);
+
+  const closeTour = () => setTourOpen(false);
 
   const handleNewScanResult = async (newScan: Scan) => {
     console.log("[KarnaKavach] handleNewScanResult called. Scan:", newScan?.id, "| User:", user?.uid, "| isDummy:", isDummy);
@@ -343,8 +368,22 @@ export default function App() {
             className="min-h-screen flex items-center justify-center relative bg-background overflow-hidden p-6"
           >
             {/* Background cyber radial glow */}
-            <div className="absolute inset-0 z-0 opacity-30 mix-blend-screen pointer-events-none bg-radial-gradient" style={{ backgroundImage: "radial-gradient(circle at 50% 50%, rgba(0, 219, 233, 0.12) 0%, transparent 60%)" }} />
+            <div className="absolute inset-0 z-0 opacity-30 mix-blend-screen pointer-events-none bg-radial-gradient" style={{ backgroundImage: "radial-gradient(circle at 50% 50%, rgba(127, 224, 193, 0.12) 0%, transparent 60%)" }} />
             <AuthView onAuthSuccess={handleAuthSuccess} />
+          </motion.div>
+        )}
+
+        {/* Feature briefing — the page that introduces the platform */}
+        {viewState === "briefing" && (
+          <motion.div
+            key="briefing"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, scale: 0.99 }}
+            transition={{ duration: 0.5, ease: "easeOut" }}
+            className="min-h-screen w-full"
+          >
+            <BriefingView user={user} onEnter={handleEnterApp} onLogout={handleLogout} />
           </motion.div>
         )}
 
@@ -365,6 +404,7 @@ export default function App() {
                 setCurrentTab={setCurrentTab} 
                 user={user} 
                 onLogout={handleLogout} 
+                onStartTour={() => setTourOpen(true)}
               />
             </aside>
 
@@ -397,6 +437,10 @@ export default function App() {
                       }} 
                       user={user} 
                       onLogout={handleLogout} 
+                      onStartTour={() => {
+                        setSidebarOpen(false);
+                        setTourOpen(true);
+                      }}
                     />
                   </motion.div>
                 </div>
@@ -407,37 +451,55 @@ export default function App() {
             <div id="main-canvas" className="flex-1 flex flex-col min-h-screen w-full lg:pl-64">
               
               {/* Dynamic TopAppBar Header */}
-              <header id="top-bar" className="sticky top-0 w-full z-30 bg-background/80 backdrop-blur-xl border-b border-outline-variant/15 flex justify-between items-center px-6 md:px-10 h-16 shrink-0">
-                <div className="flex items-center gap-4">
+              <header id="top-bar" className="sticky top-0 w-full z-30 bg-background/85 backdrop-blur-xl border-b border-outline-variant/40 flex justify-between items-center px-5 md:px-8 h-16 shrink-0">
+                <div className="flex items-center gap-4 min-w-0">
                   {/* Mobile sidebar trigger burger button */}
-                  <button 
+                  <button
+                    id="tour-mobile-nav"
                     onClick={() => setSidebarOpen(true)}
-                    className="lg:hidden p-1.5 rounded bg-surface-container-high/40 border border-outline-variant/20 hover:border-primary-fixed-dim transition-colors text-on-surface cursor-pointer"
+                    className="lg:hidden grid h-8 w-8 place-items-center rounded-md border border-outline-variant text-on-surface-variant transition-colors hover:border-signal/50 hover:text-signal cursor-pointer"
+                    aria-label="Open navigation"
                   >
                     <Menu className="w-4 h-4" />
                   </button>
 
-                  <div className="flex items-center gap-2">
-                    <Shield className="w-5 h-5 text-primary-fixed-dim drop-shadow-[0_0_8px_rgba(0,219,233,0.55)]" fill="rgba(0,219,233,0.1)" />
-                    <h1 className="font-display text-lg font-extrabold tracking-tight text-primary-fixed-dim uppercase">
-                      Admin: {currentTab}
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="hidden font-mono text-[9px] uppercase tracking-[0.24em] text-outline sm:block">
+                      Desk
+                    </span>
+                    <span className="hidden text-outline/40 sm:block">/</span>
+                    <h1 className="font-display text-[11px] font-extrabold uppercase tracking-[0.18em] text-on-surface truncate">
+                      {currentTab}
                     </h1>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4 select-none">
-                  <div className="hidden md:flex items-center gap-2 bg-surface-container-low/60 border border-outline-variant/20 px-3.5 py-1.5 rounded-lg text-[10px] font-mono tracking-widest font-black uppercase text-primary-fixed-dim">
-                    <span className="w-2.5 h-2.5 rounded-full bg-primary-fixed-dim animate-pulse" />
-                    ENGINE UPLINK: ONLINE
+                <div className="flex items-center gap-2.5 select-none">
+                  <button
+                    onClick={() => setTourOpen(true)}
+                    className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-outline-variant px-3 py-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-on-surface-variant transition-colors hover:border-signal/50 hover:text-signal"
+                  >
+                    <Compass className="h-3.5 w-3.5" />
+                    Tour
+                  </button>
+
+                  <div className="hidden md:inline-flex items-center gap-2 rounded-md border border-mint/25 bg-mint/[0.06] px-3 py-1.5 font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-mint">
+                    <span className="h-1.5 w-1.5 rounded-full bg-mint animate-blink" />
+                    {hasApiKey ? "AI uplink armed" : "ML-only mode"}
                   </div>
-                  
+
                   {/* Mini profile avatar */}
-                  <img
-                    alt={user?.displayName || "Agent"}
-                    className="w-8 h-8 rounded-full border border-outline-variant/40 object-cover cursor-pointer hover:border-primary-fixed-dim transition-colors"
-                    src={user?.photoURL || "https://lh3.googleusercontent.com/aida-public/AB6AXuC6pR8x-Hg55tyg5VXTrJ3c6nmf8IBH3W20g3rEiMjvFw1fdjUAzwQ4ffFge0wR47BoYTy7sdSpOzjnTLFuuAJsCMx36GKqwF5YEIFIPfPneSNUgNbElSSBjlMKz4BYdR2iix6XAMmM7vL8rJ0yLQ-KunzDsdhzjNMPQaNBJyufZoGgnRvIQp4PN1mjMwkdY08d-zfR2rMiur8wGAQvg2axeN21sg0VU9WqnQSJZJy9awebSkLlEWfgt5yLSuDXOmR7XhNlG_9_TTyh"}
+                  <button
                     onClick={() => setCurrentTab("settings")}
-                  />
+                    className="rounded-full transition-transform hover:scale-105"
+                    aria-label="Open settings"
+                  >
+                    <img
+                      alt={user?.displayName || "Agent"}
+                      className="w-8 h-8 rounded-full border border-outline-variant object-cover"
+                      src={user?.photoURL || "https://lh3.googleusercontent.com/aida-public/AB6AXuC6pR8x-Hg55tyg5VXTrJ3c6nmf8IBH3W20g3rEiMjvFw1fdjUAzwQ4ffFge0wR47BoYTy7sdSpOzjnTLFuuAJsCMx36GKqwF5YEIFIPfPneSNUgNbElSSBjlMKz4BYdR2iix6XAMmM7vL8rJ0yLQ-KunzDsdhzjNMPQaNBJyufZoGgnRvIQp4PN1mjMwkdY08d-zfR2rMiur8wGAQvg2axeN21sg0VU9WqnQSJZJy9awebSkLlEWfgt5yLSuDXOmR7XhNlG_9_TTyh"}
+                    />
+                  </button>
                 </div>
               </header>
 
@@ -461,6 +523,8 @@ export default function App() {
                         }}
                         onInitiateScanMail={() => setCurrentTab("analyzer")}
                         userId={user?.uid}
+                        userName={user?.displayName || user?.email}
+                        onStartTour={() => setTourOpen(true)}
                       />
                     )}
                     {currentTab === "analyzer" && (
@@ -494,6 +558,15 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {viewState === "app" && (
+        <ProductTour
+          open={tourOpen}
+          currentTab={currentTab}
+          onNavigate={setCurrentTab}
+          onClose={closeTour}
+        />
+      )}
     </div>
   );
 }

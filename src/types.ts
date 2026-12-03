@@ -66,6 +66,8 @@ export interface MLMetrics {
 }
 
 export interface MLStatus {
+  model_ready?: boolean;
+  persistent_training?: boolean;
   version: number;
   version_label: string;
   last_trained: string | null;
@@ -81,6 +83,36 @@ export interface MLStatus {
   metrics: MLMetrics | null;
   should_auto_retrain: boolean;
   auto_retrain_threshold: number | null;
+  auto_learning?: AutoLearningStatus;
+}
+
+export interface AutoLearningSample {
+  verdict: string;
+  confidence: number;
+  subject: string;
+  source: string;
+  at: string;
+}
+
+export interface AutoLearningStatus {
+  enabled: boolean;
+  mode: string;
+  min_confidence: number;
+  batch_size: number;
+  cooldown_seconds?: number;
+  logged_samples: number;
+  usable_samples: number;
+  pending_samples: number;
+  phishing: number;
+  legitimate: number;
+  predictions_seen: number;
+  retrain_count: number;
+  last_retrain_at: string | null;
+  last_retrain_reason?: string | null;
+  last_error?: string | null;
+  retraining: boolean;
+  retrain_pid?: number | null;
+  recent: AutoLearningSample[];
 }
 
 export interface FeedbackPayload {

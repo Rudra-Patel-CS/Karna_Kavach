@@ -1,0 +1,17 @@
+.env*
+.git
+node_modules
+dist
+docs
+project-research
+assets
+*.log
+Discription OF Karna-Kavach.txt
+generate_diagrams.py
+**/__pycache__
+**/*.pkl
+karnakavach_backend/feedback_dataset.csv
+karnakavach_backend/merged_dataset.csv
+karnakavach_backend/dataset_stats.json
+karnakavach_backend/ml_settings.json
+karnakavach_ml_settings.json

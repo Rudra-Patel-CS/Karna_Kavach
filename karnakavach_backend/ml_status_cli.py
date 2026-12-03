@@ -8,7 +8,7 @@ import json
 import csv
 from datetime import datetime
 
-BACKEND_DIR   = os.path.dirname(os.path.abspath(__file__))
+BACKEND_DIR   = (os.environ.get("KARNA_DATA_DIR") or os.path.dirname(os.path.abspath(__file__)))
 MODELS_DIR    = os.path.join(BACKEND_DIR, "models")
 DATASET_PATH  = os.path.join(BACKEND_DIR, "dataset.csv")
 FEEDBACK_PATH = os.path.join(BACKEND_DIR, "feedback_dataset.csv")
@@ -17,11 +17,14 @@ VERSION_PATH  = os.path.join(MODELS_DIR, "version.json")
 
 
 def count_csv_rows(path: str) -> int:
+    """Count CSV records (not physical lines — bodies may contain newlines)."""
     if not os.path.exists(path):
         return 0
     try:
         with open(path, "r", encoding="utf-8", newline="") as f:
-            return max(0, sum(1 for _ in f) - 1)  # subtract header
+            reader = csv.reader(f)
+            next(reader, None)  # skip header
+            return sum(1 for _ in reader)
     except Exception:
         return 0
 
@@ -87,7 +90,7 @@ def get_status() -> dict:
     feedback_stats = get_feedback_stats()
 
     # Check for auto-retrain threshold from settings file
-    settings_path = os.path.join(BACKEND_DIR, "..", "karnakavach_ml_settings.json")
+    settings_path = os.path.join(BACKEND_DIR, "ml_settings.json")
     auto_retrain_threshold = None
     if os.path.exists(settings_path):
         try:
@@ -102,6 +105,14 @@ def get_status() -> dict:
     if auto_retrain_threshold and feedback_stats["total"] >= auto_retrain_threshold:
         should_auto_retrain = True
 
+    # Continuous self-learning telemetry (predictions retrain the model even
+    # when no human feedback is submitted).
+    try:
+        from auto_learning import status as auto_learning_status
+        auto_learning = auto_learning_status()
+    except Exception as exc:  # never break the status endpoint
+        auto_learning = {"enabled": False, "error": str(exc)}
+
     return {
         "version": version,
         "version_label": f"v{version}",
@@ -112,6 +123,7 @@ def get_status() -> dict:
         "metrics": metrics,
         "should_auto_retrain": should_auto_retrain,
         "auto_retrain_threshold": auto_retrain_threshold,
+        "auto_learning": auto_learning,
     }
 
 

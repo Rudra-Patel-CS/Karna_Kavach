@@ -16,7 +16,7 @@ if __name__ == "__main__":
         sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
     try:
-        raw_text = sys.stdin.read()
+        raw_text = sys.stdin.read().lstrip("\ufeff")
         parsed_data = parse_raw_email(raw_text)
         print(json.dumps(parsed_data))
     except Exception as e:

@@ -23,7 +23,8 @@ import {
   Brain,
   Activity,
   FileText,
-  Cpu
+  Cpu,
+  Compass
 } from "lucide-react";
 import { Scan, DashboardStats, FeedbackStats, MLStatus } from "../types";
 import { 
@@ -48,9 +49,11 @@ interface DashboardViewProps {
   onSelectScan: (scan: Scan) => void;
   onInitiateScanMail: () => void;
   userId?: string;
+  userName?: string;
+  onStartTour?: () => void;
 }
 
-export default function DashboardView({ scans, onSelectScan, onInitiateScanMail, userId }: DashboardViewProps) {
+export default function DashboardView({ scans, onSelectScan, onInitiateScanMail, userId, userName, onStartTour }: DashboardViewProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [showUrlModal, setShowUrlModal] = useState(false);
   const [urlInput, setUrlInput] = useState("");
@@ -60,11 +63,16 @@ export default function DashboardView({ scans, onSelectScan, onInitiateScanMail,
   const [feedbackStats, setFeedbackStats] = useState<FeedbackStats | null>(null);
   const [mlStatus, setMlStatus] = useState<MLStatus | null>(null);
 
-  // Load feedback and ML stats
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+  const firstName = (userName || "Operator").split(/[@\s]/)[0];
+  const autoLearning = mlStatus?.auto_learning;
+
+  // Load ML telemetry for everyone; feedback stats need a signed-in user.
   useEffect(() => {
+    fetchMLStatus().then(setMlStatus).catch(() => {});
     if (!userId) return;
     getFeedbackStats(userId).then(setFeedbackStats);
-    fetchMLStatus().then(setMlStatus).catch(() => {});
   }, [userId]);
 
   const handleAnalyzeUrl = async () => {
@@ -112,9 +120,9 @@ export default function DashboardView({ scans, onSelectScan, onInitiateScanMail,
   const totalCircle = scans.length || 1; // avoid div by 0
   
   const distributionData = [
-    { name: "Safe", value: Math.round((lowRiskCount / totalCircle) * 100), color: "#00dbe9" },
-    { name: "Suspicious", value: Math.round((medRiskCount / totalCircle) * 100), color: "#3131c0" },
-    { name: "Phishing", value: Math.round((highRiskCount / totalCircle) * 100), color: "#ffb4ab" },
+    { name: "Safe", value: Math.round((lowRiskCount / totalCircle) * 100), color: "#7fe0c1" },
+    { name: "Suspicious", value: Math.round((medRiskCount / totalCircle) * 100), color: "#efb35f" },
+    { name: "Phishing", value: Math.round((highRiskCount / totalCircle) * 100), color: "#ff8d88" },
   ];
 
   // ── Compute dynamic statistics ──
@@ -228,34 +236,69 @@ export default function DashboardView({ scans, onSelectScan, onInitiateScanMail,
       
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
         
-        {/* Card 1: Accelerate security workflow (col-span-5, Accent Bento) */}
-        <div id="bento-hero" className="col-span-12 md:col-span-5 bento-card-indigo flex flex-col justify-between min-h-[340px] relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-full opacity-30 pointer-events-none bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-white/20 via-transparent to-transparent" />
-          <div className="mb-6 z-10">
-            <div className="w-12 h-12 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mb-4 text-2xl border border-white/20 shadow-sm transition-transform hover:scale-105">
-              🛡️
+        {/* Card 1: Shift briefing + primary action (col-span-5, Accent Bento) */}
+        <div id="tour-hero" className="col-span-12 md:col-span-5 bento-card-indigo flex flex-col justify-between min-h-[340px] relative overflow-hidden">
+          <div className="pointer-events-none absolute inset-0 coord-grid opacity-[0.10]" />
+          <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full border border-signal/20" />
+          <div className="pointer-events-none absolute -right-6 -top-10 h-40 w-40 rounded-full border border-signal/10" />
+
+          <div className="relative z-10">
+            <div className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-[0.24em] text-signal/90">
+              <span className="h-1.5 w-1.5 rounded-full bg-signal animate-blink" />
+              Shift briefing
             </div>
-            <h2 className="font-display text-2xl md:text-3xl font-extrabold leading-tight tracking-tight text-white mb-2">
-              Intelligent protection <br/>for your inbox.
+            <h2 className="display-serif mt-4 text-[30px] leading-[1.06] text-[#eef2ef] md:text-[34px]">
+              Good {greeting}, {firstName}.
+              <br />
+              <span className="text-signal">
+                {highRiskCount > 0 ? "Your perimeter is holding." : "The desk is quiet."}
+              </span>
             </h2>
-            <p className="font-sans text-xs text-white/80 leading-relaxed max-w-sm mt-3">
-              We seamlessly analyze message patterns, sender reputation, and embedded links to keep you safe from evolving threats.
+            <p className="mt-3 max-w-sm text-[12px] leading-relaxed text-[#a7b3af]">
+              {highRiskCount > 0
+                ? `${highRiskCount} high-risk ${highRiskCount === 1 ? "message was" : "messages were"} stopped across ${totalScans} ${totalScans === 1 ? "scan" : "scans"}. The model has already folded this traffic into its next training cycle.`
+                : "No high-risk traffic has reached the desk yet. Run a scan and the rule engine, ML model and Gemini context analyst will explain the verdict together."}
             </p>
           </div>
-          
-          <div className="flex flex-col gap-3 z-10">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-              <p className="text-[11px] font-mono font-bold text-white/90 tracking-wider">
-                AI PROTECTION: ACTIVE
-              </p>
+
+          <div className="relative z-10 mt-6 flex flex-col gap-4">
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { label: "Scans", value: totalScans },
+                { label: "Stopped", value: highRiskCount },
+                { label: "Conf.", value: `${avgConfidence}%` },
+              ].map((stat) => (
+                <div key={stat.label} className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2">
+                  <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-[#8d9a96]">{stat.label}</p>
+                  <p className="mt-0.5 font-display text-[15px] font-bold text-[#eef2ef]">{stat.value}</p>
+                </div>
+              ))}
             </div>
-            <button 
-              onClick={onInitiateScanMail}
-              className="w-full py-3 bg-white text-indigo-950 hover:bg-neutral-50 transition-all shadow-md hover:shadow-lg rounded-2xl font-display font-bold text-xs uppercase tracking-widest active:scale-[0.98]"
-            >
-              + Scan New Message
-            </button>
+
+            <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-mint">
+              <span className="h-1.5 w-1.5 rounded-full bg-mint animate-blink" />
+              {mlStatus ? `${mlStatus.version_label} · model live` : "Engine uplink establishing"}
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                id="tour-scan-action"
+                onClick={onInitiateScanMail}
+                className="btn-signal flex-1"
+              >
+                Run a new scan
+                <ArrowUpRight className="h-4 w-4" />
+              </button>
+              {onStartTour && (
+                <button
+                  onClick={onStartTour}
+                  className="btn-outline shrink-0"
+                  aria-label="Start guided tour"
+                >
+                  <Compass className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -266,14 +309,14 @@ export default function DashboardView({ scans, onSelectScan, onInitiateScanMail,
               <h3 className="font-display text-sm font-semibold text-on-surface">Live Reports</h3>
               <p className="text-[10px] text-on-surface-variant font-mono">Recent Scans</p>
             </div>
-            <span className="text-[10px] bg-indigo-500/10 text-indigo-500 px-2.5 py-0.5 rounded-full border border-indigo-500/20 font-bold uppercase tracking-wider">
+            <span className="text-[10px] bg-signal/10 text-signal px-2.5 py-0.5 rounded-full border border-signal/20 font-bold uppercase tracking-wider">
               {allScans.length} Reports
             </span>
           </div>
 
           <div className="flex-grow space-y-2.5 my-2 max-h-[190px] overflow-y-auto pr-1">
             {allScans.slice(0, 4).map((scan) => {
-              let indicatorColor = "bg-indigo-400";
+              let indicatorColor = "bg-mint";
               let shadowClass = "";
               if (scan.riskLevel === "HIGH") {
                 indicatorColor = "bg-error";
@@ -324,20 +367,20 @@ export default function DashboardView({ scans, onSelectScan, onInitiateScanMail,
 
         {/* Card 3: Average Risk Score (col-span-12 md:col-span-3, Bento Card) */}
         <div id="bento-accuracy" className="col-span-12 md:col-span-3 bento-card flex flex-col items-center justify-center text-center min-h-[160px]">
-          <div className="text-4xl font-display font-bold tracking-tight drop-shadow-[0_0_15px_rgba(255,180,171,0.15)] mb-1"
-               style={{ color: avgRiskScore >= 70 ? "#ffb4ab" : avgRiskScore >= 35 ? "#c084fc" : "#00dbe9" }}>
+          <div className="text-4xl font-display font-bold tracking-tight drop-shadow-[0_0_15px_rgba(255,141,136,0.15)] mb-1"
+               style={{ color: avgRiskScore >= 70 ? "#ff8d88" : avgRiskScore >= 35 ? "#efb35f" : "#7fe0c1" }}>
             {avgRiskScore}%
           </div>
           <p className="text-[10px] text-on-surface-variant uppercase tracking-widest font-bold">
             Average Risk Score
           </p>
           <div className="flex gap-1 mt-4">
-            <div className="w-1 h-3.5 bg-indigo-500/20 rounded-full" />
-            <div className="w-1 h-5.5 bg-indigo-500/40 rounded-full" />
-            <div className="w-1 h-2.5 bg-indigo-500/60 rounded-full animate-pulse" />
-            <div className="w-1 h-4.5 bg-indigo-500/70 rounded-full" />
-            <div className="w-1 h-7.5 bg-[#00dbe9] rounded-full" />
-            <div className="w-1 h-3.5 bg-indigo-500/30 rounded-full animate-pulse" />
+            <div className="w-1 h-3.5 bg-signal/20 rounded-full" />
+            <div className="w-1 h-5.5 bg-signal/40 rounded-full" />
+            <div className="w-1 h-2.5 bg-signal/60 rounded-full animate-pulse" />
+            <div className="w-1 h-4.5 bg-signal/70 rounded-full" />
+            <div className="w-1 h-7.5 bg-[#7fe0c1] rounded-full" />
+            <div className="w-1 h-3.5 bg-signal/30 rounded-full animate-pulse" />
           </div>
         </div>
 
@@ -361,10 +404,10 @@ export default function DashboardView({ scans, onSelectScan, onInitiateScanMail,
               <div className="relative">
                 <div className="flex justify-between text-[10px] mb-1.5 font-mono">
                   <span className="text-on-surface-variant">Weekly Scans</span>
-                  <span className="text-[#00dbe9] font-bold">{weeklyScansCount}</span>
+                  <span className="text-[#7fe0c1] font-bold">{weeklyScansCount}</span>
                 </div>
                 <div className="w-full h-1 bg-surface-container rounded-full overflow-hidden">
-                  <div className="h-full bg-[#00dbe9]" style={{ width: `${Math.min(100, (weeklyScansCount / (totalScans || 1)) * 100)}%` }} />
+                  <div className="h-full bg-[#7fe0c1]" style={{ width: `${Math.min(100, (weeklyScansCount / (totalScans || 1)) * 100)}%` }} />
                 </div>
               </div>
 
@@ -385,7 +428,7 @@ export default function DashboardView({ scans, onSelectScan, onInitiateScanMail,
         </div>
 
         {/* Card 4b: Feedback Intelligence Stats */}
-        {feedbackStats && feedbackStats.total > 0 && (
+        {feedbackStats && (
           <div id="bento-feedback" className="col-span-12 md:col-span-4 bento-card flex flex-col justify-between min-h-[200px]">
             <div>
               <h3 className="text-[10px] font-bold uppercase text-on-surface-variant tracking-widest mb-4 flex items-center gap-2">
@@ -532,13 +575,13 @@ export default function DashboardView({ scans, onSelectScan, onInitiateScanMail,
                 <Tooltip 
                   contentStyle={{ 
                     backgroundColor: "#171717", 
-                    borderColor: "rgba(99, 102, 241, 0.2)", 
+                    borderColor: "rgba(239, 179, 95, 0.25)", 
                     borderRadius: "0.75rem",
                     fontFamily: "Plus Jakarta Sans, sans-serif" 
                   }}
                   itemStyle={{ fontSize: "11px", color: "#f5f5f5" }}
                 />
-                <Bar dataKey="volume" fill="rgba(99, 102, 241, 0.15)" stroke="rgba(99, 102, 241, 0.4)" radius={[4, 4, 0, 0]} name="All Scans" />
+                <Bar dataKey="volume" fill="rgba(239, 179, 95, 0.16)" stroke="rgba(239, 179, 95, 0.45)" radius={[4, 4, 0, 0]} name="All Scans" />
                 <Bar dataKey="threats" fill="#f87171" radius={[4, 4, 0, 0]} name="Defended Phishing" />
               </BarChart>
             </ResponsiveContainer>
@@ -556,7 +599,7 @@ export default function DashboardView({ scans, onSelectScan, onInitiateScanMail,
             <div className="space-y-3.5 my-2">
               <div className="p-3 bg-surface-container-low/60 rounded-xl border border-outline-variant/20">
                 <span className="text-[9px] uppercase tracking-widest text-outline block mb-1 font-mono">Most Common Category</span>
-                <span className="font-display font-black text-[10px] text-[#ffb4ab] bg-[#ffb4ab]/10 border border-[#ffb4ab]/25 px-2.5 py-1 rounded-full uppercase inline-block">
+                <span className="font-display font-black text-[10px] text-[#ff8d88] bg-[#ff8d88]/10 border border-[#ff8d88]/25 px-2.5 py-1 rounded-full uppercase inline-block">
                   {mostCommonThreatCategory}
                 </span>
               </div>
@@ -637,38 +680,66 @@ export default function DashboardView({ scans, onSelectScan, onInitiateScanMail,
           </p>
         </div>
 
-        {/* Card 10: Model Status Core (col-span-12 md:col-span-4) */}
-        <div className="col-span-12 md:col-span-4 bento-card flex flex-col justify-between min-h-[300px]">
+        {/* Card 10: Self-learning model status (col-span-12 md:col-span-4) */}
+        <div id="tour-self-learning" className="col-span-12 md:col-span-4 bento-card flex flex-col justify-between min-h-[300px]">
           <div>
-            <h3 className="text-[10px] font-bold uppercase text-on-surface-variant tracking-widest mb-3 flex items-center gap-1.5 font-display">
-              <Brain className="w-3.5 h-3.5 text-[#00dbe9]" />
-              Active ML Model Status
-            </h3>
+            <div className="mb-3 flex items-start justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 font-display text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+                <Brain className="w-3.5 h-3.5 text-mint" />
+                Self-learning model
+              </h3>
+              <span className={`chip ${autoLearning?.retraining ? "chip-signal" : "chip-mint"}`}>
+                {autoLearning?.retraining ? "training" : "continuous"}
+              </span>
+            </div>
             
             {mlStatus ? (
               <div className="space-y-2">
                 {[
-                  { label: "Active Model", val: mlStatus.version_label },
-                  { label: "Dataset Size", val: `${mlStatus.dataset_size.toLocaleString()} samples` },
-                  { label: "Feedback Verified", val: `${mlStatus.feedback_size} samples` },
-                  { label: "Model Accuracy", val: mlStatus.metrics ? `${(mlStatus.metrics.accuracy * 100).toFixed(1)}%` : "Under Retraining" },
-                  { label: "Training Date", val: mlStatus.last_trained ? new Date(mlStatus.last_trained).toLocaleDateString() : "Never" }
+                  { label: "Active model", val: mlStatus.version_label },
+                  { label: "Model accuracy", val: mlStatus.metrics ? `${(mlStatus.metrics.accuracy * 100).toFixed(1)}%` : "Under retraining" },
+                  { label: "Training corpus", val: `${(mlStatus.metrics?.dataset_size ?? mlStatus.dataset_size).toLocaleString()} samples` },
+                  { label: "Auto-learned", val: autoLearning ? `${autoLearning.usable_samples.toLocaleString()} samples` : "0 samples" },
+                  { label: "Self-retrains", val: autoLearning ? `${autoLearning.retrain_count}` : "0" },
                 ].map(({ label, val }) => (
                   <div key={label} className="flex justify-between items-center py-1.5 border-b border-outline-variant/10 last:border-0 last:pb-0">
                     <span className="text-xs text-on-surface-variant font-medium">{label}</span>
                     <span className="font-mono text-xs font-bold text-on-surface">{val}</span>
                   </div>
                 ))}
+
+                <div className="pt-1">
+                  <div className="flex justify-between text-[9px] font-mono mb-1.5">
+                    <span className="text-outline uppercase tracking-[0.14em]">Next training batch</span>
+                    <span className="text-mint font-bold">
+                      {autoLearning ? `${autoLearning.pending_samples}/${autoLearning.batch_size}` : "—"}
+                    </span>
+                  </div>
+                  <div className="w-full h-1 bg-surface-container rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-mint transition-all duration-700"
+                      style={{
+                        width: `${
+                          autoLearning
+                            ? Math.min(100, (autoLearning.pending_samples / Math.max(1, autoLearning.batch_size)) * 100)
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
+                </div>
               </div>
             ) : (
               <div className="py-6 flex items-center justify-center gap-2 text-outline-variant">
                 <span className="w-4 h-4 border-2 border-outline-variant border-t-transparent rounded-full animate-spin" />
-                <span className="text-xs font-mono">Connecting ML Subsystem...</span>
+                <span className="text-xs font-mono">Connecting ML subsystem...</span>
               </div>
             )}
           </div>
           <p className="text-[9px] text-on-surface-variant leading-relaxed pt-2 border-t border-outline-variant/30 font-mono">
-            Model parameters synced dynamically with ML retraining cycles.
+            {autoLearning
+              ? `${autoLearning.predictions_seen} predictions observed · ${autoLearning.min_confidence}% confidence gate · admin feedback overrides auto-labels.`
+              : "Model parameters sync with every retraining cycle."}
           </p>
         </div>
 
@@ -723,7 +794,7 @@ export default function DashboardView({ scans, onSelectScan, onInitiateScanMail,
               className="glass-panel w-full max-w-lg rounded-3xl overflow-hidden border border-outline-variant/30 flex flex-col relative"
             >
               <div className="p-6 border-b border-outline-variant/20 flex items-center justify-between">
-                <h3 className="font-display font-black text-sm uppercase tracking-widest text-[#7df4ff] flex items-center gap-2">
+                <h3 className="font-display font-black text-sm uppercase tracking-widest text-[#efb35f] flex items-center gap-2">
                   <Link2 className="w-4 h-4 text-primary-fixed-dim" />
                   URL Risk Assessment
                 </h3>
@@ -816,25 +887,25 @@ export default function DashboardView({ scans, onSelectScan, onInitiateScanMail,
         )}
       </AnimatePresence>
 
-      {/* Floating Action Buttons for quick scanning */}
+      {/* Floating action buttons for quick scanning */}
       <div className="fixed bottom-8 right-8 flex flex-col gap-3 z-40">
         <button
           onClick={() => setShowUrlModal(true)}
-          className="w-12 h-12 rounded-full bg-neutral-900 border border-neutral-800 flex items-center justify-center text-indigo-400 hover:bg-neutral-800 hover:border-indigo-500/40 transition-all shadow-xl group select-none hover:scale-105 active:scale-95 cursor-pointer relative"
+          className="group relative flex h-12 w-12 cursor-pointer select-none items-center justify-center rounded-full border border-outline-variant bg-surface-container-high text-signal shadow-xl transition-all hover:scale-105 hover:border-signal/40 hover:bg-surface-container-highest active:scale-95"
         >
-          <Link2 className="w-5 h-5 group-hover:scale-110 transition-transform" />
-          <span className="absolute right-14 bg-neutral-900 px-3 py-1 rounded-xl border border-neutral-800 text-[9px] uppercase font-bold font-display tracking-widest text-indigo-400 shadow-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-            Scan URL Link
+          <Link2 className="h-5 w-5 transition-transform group-hover:scale-110" />
+          <span className="pointer-events-none absolute right-14 whitespace-nowrap rounded-md border border-outline-variant bg-surface-container-high px-3 py-1 font-mono text-[9px] font-bold uppercase tracking-widest text-signal opacity-0 shadow-md transition-opacity group-hover:opacity-100">
+            Scan URL link
           </span>
         </button>
 
         <button
           onClick={onInitiateScanMail}
-          className="w-14 h-14 rounded-full bg-indigo-600 text-white flex items-center justify-center hover:bg-indigo-500 shadow-[0_4px_25px_rgba(79,70,229,0.35)] hover:shadow-[0_4px_30px_rgba(79,70,229,0.5)] transition-all group hover:scale-105 active:scale-95 cursor-pointer relative select-none"
+          className="group relative flex h-14 w-14 cursor-pointer select-none items-center justify-center rounded-full bg-signal text-ink shadow-[0_4px_25px_rgba(239,179,95,0.35)] transition-all hover:scale-105 hover:bg-primary-fixed hover:shadow-[0_4px_30px_rgba(239,179,95,0.5)] active:scale-95"
         >
-          <Mail className="w-5 h-5 group-hover:rotate-6 transition-transform" />
-          <span className="absolute right-16 bg-neutral-900 px-3 py-1 rounded-xl border border-neutral-800 text-[9px] uppercase font-bold font-display tracking-widest text-indigo-400 shadow-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-            Scan Email Payload
+          <Mail className="h-5 w-5 transition-transform group-hover:rotate-6" />
+          <span className="pointer-events-none absolute right-16 whitespace-nowrap rounded-md border border-outline-variant bg-surface-container-high px-3 py-1 font-mono text-[9px] font-bold uppercase tracking-widest text-signal opacity-0 shadow-md transition-opacity group-hover:opacity-100">
+            Scan email payload
           </span>
         </button>
       </div>

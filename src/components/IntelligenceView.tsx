@@ -31,7 +31,7 @@ export default function IntelligenceView({ scan, user }: IntelligenceViewProps) 
 
   if (!scan) {
     return (
-      <div className="flex flex-col items-center justify-center flex-1 min-h-[60vh] text-center gap-4">
+      <div id="tour-intel-empty" className="flex flex-col items-center justify-center flex-1 min-h-[60vh] text-center gap-4">
         <div className="w-20 h-20 bg-surface-container-low/50 rounded-full flex items-center justify-center border border-outline-variant/30">
           <Brain className="w-10 h-10 text-neutral-500" />
         </div>
@@ -739,8 +739,8 @@ export default function IntelligenceView({ scan, user }: IntelligenceViewProps) 
       {/* Header operations row */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h2 className="font-display font-black text-xs uppercase tracking-widest text-[#7df4ff] flex items-center gap-2">
-            <Brain className="w-4 h-4 text-[#00dbe9]" />
+          <h2 className="font-display font-black text-xs uppercase tracking-widest text-[#efb35f] flex items-center gap-2">
+            <Brain className="w-4 h-4 text-[#7fe0c1]" />
             Deep Intelligence Audit
           </h2>
           <p className="font-sans text-xs text-on-surface-variant mt-1">
@@ -754,7 +754,7 @@ export default function IntelligenceView({ scan, user }: IntelligenceViewProps) 
           <button onClick={exportReport} className="flex items-center gap-2 px-4 py-2 bg-surface-container-low border border-outline-variant/30 rounded-lg text-[10px] font-bold uppercase tracking-wider text-neutral-300 hover:text-white hover:bg-surface-dim transition-colors cursor-pointer">
             <Download className="w-4 h-4" /> Export {exportFormat}
           </button>
-          <button onClick={shareAudit} className="flex items-center gap-2 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 rounded-lg text-[10px] font-bold uppercase tracking-wider text-white shadow-lg transition-colors cursor-pointer">
+          <button onClick={shareAudit} className="flex items-center gap-2 px-4 py-2 bg-signal hover:bg-signal rounded-lg text-[10px] font-bold uppercase tracking-wider text-white shadow-lg transition-colors cursor-pointer">
             <Share2 className="w-4 h-4" /> Share Audit
           </button>
         </div>
@@ -763,7 +763,7 @@ export default function IntelligenceView({ scan, user }: IntelligenceViewProps) 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         {/* Main large gauge and verdict (Span 4) */}
-        <div className="lg:col-span-4 glass-panel rounded-3xl p-6 flex flex-col items-center text-center justify-center border relative overflow-hidden" 
+        <div id="tour-intel-verdict" className="lg:col-span-4 glass-panel rounded-3xl p-6 flex flex-col items-center text-center justify-center border relative overflow-hidden" 
              style={{ borderColor: `${colorHex}40`, backgroundColor: `${colorHex}05` }}>
             <div className="absolute top-0 right-0 w-40 h-40 blur-3xl opacity-20 pointer-events-none" style={{ backgroundColor: colorHex }} />
             
@@ -808,9 +808,9 @@ export default function IntelligenceView({ scan, user }: IntelligenceViewProps) 
         {/* AI Explanations and Remediation (Span 8) */}
         <div className="lg:col-span-8 flex flex-col gap-6">
           
-          <div className="glass-panel p-6 rounded-3xl border border-neutral-800 flex flex-col gap-4 relative overflow-hidden">
-            <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-[#7df4ff] flex items-center gap-2 mb-2">
-              <Cpu className="w-4 h-4 text-[#00dbe9]" />
+          <div id="tour-intel-breakdown" className="glass-panel p-6 rounded-3xl border border-neutral-800 flex flex-col gap-4 relative overflow-hidden">
+            <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-[#efb35f] flex items-center gap-2 mb-2">
+              <Cpu className="w-4 h-4 text-[#7fe0c1]" />
               Synthetic Intelligence Breakdown
             </h3>
             <p className="font-sans text-[13px] leading-relaxed text-on-surface whitespace-pre-line bg-surface-container-low/40 p-5 rounded-2xl border border-outline-variant/15">
@@ -827,10 +827,10 @@ export default function IntelligenceView({ scan, user }: IntelligenceViewProps) 
                  </ul>
               </div>
               <div className="bg-surface-container-lowest border border-outline-variant/20 p-4 rounded-xl flex flex-col justify-center gap-2">
-                 <h4 className="font-mono text-[9px] uppercase tracking-widest text-indigo-400 flex items-center gap-1.5"><SearchCode className="w-3.5 h-3.5"/> Model Confidence &amp; Timeline</h4>
+                 <h4 className="font-mono text-[9px] uppercase tracking-widest text-signal flex items-center gap-1.5"><SearchCode className="w-3.5 h-3.5"/> Model Confidence &amp; Timeline</h4>
                  <div className="flex gap-4 items-center">
                     <div className="flex flex-col">
-                      <span className="text-2xl font-display font-black text-indigo-400">{scan.confidence}%</span>
+                      <span className="text-2xl font-display font-black text-signal">{scan.confidence}%</span>
                       <span className="text-[9px] text-outline uppercase font-mono tracking-wider">Engine Confidence</span>
                     </div>
                     <div className="w-px h-10 bg-outline-variant/20" />
@@ -846,7 +846,7 @@ export default function IntelligenceView({ scan, user }: IntelligenceViewProps) 
         </div>
 
         {/* Radar Chart & Suspicious Keywords (Bottom Row) */}
-        <div className="lg:col-span-6 glass-panel p-6 rounded-3xl border border-neutral-800 min-h-[300px] flex flex-col">
+        <div id="tour-intel-vectors" className="lg:col-span-6 glass-panel p-6 rounded-3xl border border-neutral-800 min-h-[300px] flex flex-col">
           <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-neutral-400 flex items-center gap-2 mb-4">
             <Activity className="w-4 h-4 text-outline" /> Threat Vector Architecture
           </h3>
@@ -879,7 +879,7 @@ export default function IntelligenceView({ scan, user }: IntelligenceViewProps) 
                       {vector.badge}
                     </span>
                   </div>
-                  <p className="text-neutral-400 leading-relaxed font-sans mt-1.5 border-l-2 pl-2" style={{ borderColor: vector.type === "critical" ? "#ef4444" : "#4f46e5" }}>
+                  <p className="text-neutral-400 leading-relaxed font-sans mt-1.5 border-l-2 pl-2" style={{ borderColor: vector.type === "critical" ? "#ef4444" : "#efb35f" }}>
                     {vector.description}
                   </p>
                 </div>
@@ -890,7 +890,7 @@ export default function IntelligenceView({ scan, user }: IntelligenceViewProps) 
 
             {scan.urlAnalysis && scan.urlAnalysis.length > 0 && (
               <div className="mt-6 pt-4 border-t border-outline-variant/10">
-                <h4 className="font-mono text-[9px] uppercase tracking-widest text-[#7df4ff] mb-3">Extracted URL Diagnostics</h4>
+                <h4 className="font-mono text-[9px] uppercase tracking-widest text-[#efb35f] mb-3">Extracted URL Diagnostics</h4>
                 {scan.urlAnalysis.map((urlData, idx) => (
                   <div key={`url-${idx}`} className="p-3 bg-surface-container-lowest border border-outline-variant/20 rounded-xl mb-3 last:mb-0">
                     <div className="flex justify-between items-start mb-2">
@@ -938,18 +938,18 @@ export default function IntelligenceView({ scan, user }: IntelligenceViewProps) 
               transition={{ type: "spring", bounce: 0.15, duration: 0.5 }}
               className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border border-outline-variant/30 flex flex-col shadow-2xl"
               onClick={e => e.stopPropagation()}
-              style={{ background: "linear-gradient(180deg, #0f172a 0%, #0a0f1e 100%)" }}
+              style={{ background: "linear-gradient(180deg, #0f172a 0%, #0b0803 100%)" }}
             >
               {/* Preview Header */}
-              <div className="p-5 border-b border-cyan-500/20 flex items-center justify-between sticky top-0 z-10 backdrop-blur-xl" style={{ background: "rgba(10,15,30,0.95)" }}>
-                <h3 className="font-display font-black text-sm uppercase tracking-widest text-[#00dbe9] flex items-center gap-2">
+              <div className="p-5 border-b border-mint/20 flex items-center justify-between sticky top-0 z-10 backdrop-blur-xl" style={{ background: "rgba(10,15,30,0.95)" }}>
+                <h3 className="font-display font-black text-sm uppercase tracking-widest text-[#7fe0c1] flex items-center gap-2">
                   <FileText className="w-5 h-5" />
                   Report Preview
                 </h3>
                 <div className="flex gap-2">
                   <button
                     onClick={() => { generatePDF(); setShowPreview(false); }}
-                    className="flex items-center gap-2 px-4 py-2 bg-[#00dbe9] text-[#0a0f1e] rounded-lg text-[10px] font-bold uppercase tracking-wider hover:bg-[#00c4d6] transition-colors cursor-pointer"
+                    className="flex items-center gap-2 px-4 py-2 bg-[#7fe0c1] text-[#0b0803] rounded-lg text-[10px] font-bold uppercase tracking-wider hover:bg-[#ffd59a] transition-colors cursor-pointer"
                   >
                     <Printer className="w-4 h-4" /> Download PDF
                   </button>
@@ -964,17 +964,17 @@ export default function IntelligenceView({ scan, user }: IntelligenceViewProps) 
 
               {/* Simulated Document Page */}
               <div className="p-6">
-                <div className="bg-white text-black rounded-xl shadow-xl overflow-hidden border-2 border-[#00dbe9]/30">
+                <div className="bg-white text-black rounded-xl shadow-xl overflow-hidden border-2 border-[#7fe0c1]/30">
                   
                   {/* Document Header */}
-                  <div className="bg-gradient-to-r from-[#0a0f1e] to-[#1e293b] p-6 flex items-center justify-between">
+                  <div className="bg-gradient-to-r from-[#0b0803] to-[#1e293b] p-6 flex items-center justify-between">
                     <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-full bg-[#00dbe9]/20 border-2 border-[#00dbe9] flex items-center justify-center">
-                        <Shield className="w-6 h-6 text-[#00dbe9]" />
+                      <div className="w-12 h-12 rounded-full bg-[#7fe0c1]/20 border-2 border-[#7fe0c1] flex items-center justify-center">
+                        <Shield className="w-6 h-6 text-[#7fe0c1]" />
                       </div>
                       <div>
                         <h4 className="font-bold text-white text-lg tracking-wider">KARNAKAVACH</h4>
-                        <p className="text-[#00dbe9] text-[10px] uppercase tracking-widest font-mono">Phishing Threat Intelligence Report</p>
+                        <p className="text-[#7fe0c1] text-[10px] uppercase tracking-widest font-mono">Phishing Threat Intelligence Report</p>
                       </div>
                     </div>
                     <div className="text-right text-[9px] text-neutral-400 font-mono">
@@ -1040,7 +1040,7 @@ export default function IntelligenceView({ scan, user }: IntelligenceViewProps) 
                               <td className="p-2 text-neutral-700">{v.title}</td>
                               <td className="p-2 text-neutral-500">{v.badge}</td>
                               <td className="p-2">
-                                <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${v.type === "critical" ? "bg-red-100 text-red-600" : "bg-indigo-100 text-indigo-600"}`}>
+                                <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${v.type === "critical" ? "bg-red-100 text-red-600" : "bg-signal/15 text-signal"}`}>
                                   {v.type}
                                 </span>
                               </td>
@@ -1084,7 +1084,7 @@ export default function IntelligenceView({ scan, user }: IntelligenceViewProps) 
                   </div>
 
                   {/* Footer */}
-                  <div className="px-6 py-3 bg-neutral-100 text-center border-t border-[#00dbe9]/20">
+                  <div className="px-6 py-3 bg-neutral-100 text-center border-t border-[#7fe0c1]/20">
                     <p className="text-[8px] text-neutral-400 font-mono uppercase tracking-widest">
                       KarnaKavach Threat Intelligence Platform — Confidential Security Report
                     </p>

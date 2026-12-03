@@ -1,0 +1,78 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Segoe UI, Inter, sans-serif'}}}%%
+flowchart TD
+    Start([Start]) --> OpenApp[User Opens KarnaKavach App]
+    OpenApp --> AuthCheck{Authenticated?}
+    
+    AuthCheck -- No --> AuthFlow[User Signs In: Email/Pass, Google, GitHub, or Guest Session]
+    AuthFlow --> AnalyzerView[Open Email Analyzer Interface]
+    AuthCheck -- Yes --> AnalyzerView
+    
+    AnalyzerView --> InputType{Input Format?}
+    InputType -- Raw EML --> ParseAPI[POST /api/parse_email<br/>parse_cli.py Heuristic RFC822 Extraction]
+    ParseAPI --> FormPopulate[Auto-Populate Sender, Subject, Body, Atts]
+    InputType -- Form Fields --> FormPopulate
+    
+    FormPopulate --> Validate{Is Input Valid?}
+    Validate -- No --> ErrorAlert[Display Validation Error Alert]
+    ErrorAlert --> AnalyzerView
+    
+    Validate -- Yes --> ModeSelect{Selected Analysis Mode?}
+    
+    %% Branch A: ML Analysis
+    ModeSelect -- Analyze with ML --> ML_Req[POST /api/ml-analyze]
+    ML_Req --> ML_Spawn[Spawn predict_cli.py via Stdin JSON]
+    ML_Spawn --> ML_Clean[Text Cleaning & Token Injection<br/>extractor.py]
+    ML_Clean --> ML_Vec[TF-IDF Vectorizer Transform<br/>tfidf_vectorizer.pkl]
+    ML_Vec --> ML_Inference[Logistic Regression Prediction<br/>phishing_model.pkl]
+    ML_Inference --> ML_Calib[Domain Trust Override & Calibrated Threshold<br/>Threshold = 0.60]
+    ML_Calib --> ML_Res[Format ML Result Object<br/>Verdict, Confidence, Probability, Reasons]
+    
+    %% Branch B: AI Analysis
+    ModeSelect -- Analyze with AI --> AI_Req[POST /api/analyze]
+    AI_Req --> AI_URLCheck[Embedded URL Scan<br/>Spawns url_cli.py on up to 5 Links]
+    AI_URLCheck --> AI_KeyCheck{Gemini Key Present?}
+    AI_KeyCheck -- Yes --> AI_Call[Call Gemini Flash Model<br/>gemini-2.5-flash with Retries & Cascade]
+    AI_KeyCheck -- No / Failed --> AI_Sim[Run Cognitive Heuristic Simulation<br/>Linguistic Urgency & Brand Mimicry]
+    AI_Call --> AI_Res[Format AI Threat Report<br/>Score, Level, Summary, Vectors]
+    AI_Sim --> AI_Res
+    
+    %% Branch C: Hybrid Analysis
+    ModeSelect -- Hybrid Analysis --> Hyb_Req[POST /api/hybrid-analyze]
+    Hyb_Req --> Hyb_Local[Spawn hybrid_predict_cli.py<br/>Execute Rule Engine + ML Model Locally]
+    Hyb_Local --> Hyb_Rule[Rule Engine: 16+ Deterministic Heuristics<br/>Produces Rule Score R]
+    Hyb_Local --> Hyb_ML[ML Model: Predicts Probability M]
+    Hyb_Rule & Hyb_ML --> Hyb_AIReq[Call Gemini AI with Rule & ML Context]
+    
+    Hyb_AIReq --> Hyb_AICheck{Gemini Call Success?}
+    Hyb_AICheck -- Yes --> Hyb_Fusion[Tri-Engine Score Fusion:<br/>Score = round 0.25R + 0.35M + 0.40A]
+    Hyb_AICheck -- No / Missing --> Hyb_Fallback[No-AI Fallback Reweighting:<br/>Score = round 0.40R + 0.60M]
+    
+    Hyb_Fusion & Hyb_Fallback --> Hyb_Class[Risk Tiering: High ≥70 | Med 35-69 | Low <35<br/>Engine Comparison: ML vs AI Agreement]
+    
+    %% Convergence
+    ML_Res & AI_Res & Hyb_Class --> DisplayRes[Display Results on Dashboard & Forensic Workspace]
+    DisplayRes --> UpdateIntel[Update Radar Chart & Enable PDF Forensic Export]
+    
+    %% Storage Path
+    DisplayRes --> SaveHistoryCheck{saveHistory Enabled?}
+    SaveHistoryCheck -- Yes --> FS_Check{Firestore Online?}
+    FS_Check -- Yes --> FS_Save[saveScanToFirestore<br/>Write to scans/{scanId}]
+    FS_Check -- No / Error --> LS_Save[Write to Browser localStorage<br/>karnakavach_scans_${uid}]
+    SaveHistoryCheck -- No --> SkipSave[Skip Scan History Saving]
+    
+    %% Feedback & Retraining Loop
+    FS_Save & LS_Save & SkipSave --> FeedbackCheck{User Submits Feedback?}
+    FeedbackCheck -- No --> Done([End / Await Next Scan])
+    
+    FeedbackCheck -- Yes --> IngestFeedback[1. Write to Firestore feedback/{id}<br/>2. POST /api/ml-feedback → feedback_dataset.csv]
+    IngestFeedback --> RetrainTriggerCheck{Threshold Reached or Admin Click?}
+    RetrainTriggerCheck -- No --> Done
+    
+    RetrainTriggerCheck -- Yes --> RetrainPipe[POST /api/retrain-pipeline<br/>Execute retrain.py with SSE Real-time Logs]
+    RetrainPipe --> MergeData[Step 1: Merge dataset.csv + feedback_dataset.csv<br/>SHA-256 Deduplication]
+    MergeData --> BackupModel[Step 2: Backup Existing Model Artifacts]
+    BackupModel --> TrainModel[Step 3: Fit TF-IDF & Logistic Regression]
+    TrainModel --> EvalModel[Step 4: Evaluate Metrics: Accuracy, F1, ROC-AUC]
+    EvalModel --> DeployModel[Step 5: Overwrite active .pkl files & Update Registry]
+    DeployModel -.->|Live Model Updated for Future Scans| ML_Vec
+    DeployModel --> Done

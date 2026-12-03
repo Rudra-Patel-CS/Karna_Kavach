@@ -1,0 +1,3453 @@
+
+--- PDF PAGE 1 ---
+A 
+Project Report 
+On 
+“KarnaKavach — AI-Powered Phishing Email Detection 
+System” 
+(CSE306 – Summer Internship-I) 
+ 
+Prepared by 
+Patel Rudra Kanubhai (24CS074) 
+ 
+Under the Supervision of 
+Prof. Hemang Thakar 
+ 
+Submitted to 
+Charotar University of Science & Technology (CHARUSAT) 
+for the Partial Fulfillment of the Requirements for the 
+Degree of Bachelor of Technology (B.Tech.) for Semester 5 
+ 
+Submitted at 
+ 
+ 
+ 
+ 
+DEPARTMENT OF COMPUTER SCIENCE & ENGINEERING 
+Chandubhai S. Patel Institute of Technology (CSPIT) 
+Faculty of Technology & Engineering (FTE), CHARUSAT 
+At: Changa, Dist: Anand, Pin: 388421. 
+November 2026
+
+--- PDF PAGE 2 ---
+ 
+Accredited with Grade A⁺ by NAAC 
+Accredited with Grade A⁺ by KCG 
+CERTIFICATE 
+This is to certify that the report entitled “KarnaKavach — AI-Powered Phishing Email 
+Detection System” is a bonafide work carried out by Patel Rudra Kanubhai (24CS074) 
+under the guidance and supervision of Prof. Hemang Thakar and Mr.Vatsal Vadariya 
+for the subject Summer Internship-I (CSE306) of 5th Semester of Bachelor of 
+Technology in Computer Science & Engineering at Chandubhai S. Patel Institute of 
+Technology (CSPIT), Faculty of Technology & Engineering (FTE) – CHARUSAT, 
+Gujarat. 
+To the best of my knowledge and belief, this work embodies the work of the candidate, 
+has duly been completed, and fulfils the requirement of the ordinance relating to the 
+B.Tech. Degree of the University and is up to the standard in respect of content, 
+presentation and language for being referred by the examiner(s). 
+ 
+                                                                                                                        
+ 
+                                                                                                                        
+Under the supervision of, 
+Prof. Hemang Thakar 
+Assistant Professor 
+Dept. of Computer Science & Engineering 
+CSPIT, FTE, CHARUSAT, Changa, Gujarat 
+Mr.Vatsal Vadariya 
+Cyber Security Analyst 
+Sparks To Ideas 
+Ahmedabad, Gujarat 
+ 
+ 
+ 
+ 
+Dr. Amit Thakkar 
+Head - Department of Computer Science & Engineering, 
+CSPIT, FTE, CHARUSAT, Changa, Gujarat. 
+ 
+ 
+Chandubhai S. Patel Institute of Technology (CSPIT) Faculty of Technology & 
+Engineering (FTE), CHARUSAT 
+AT: Changa, Ta. Petlad, Dist. Anand, Pin: 388421. Gujarat. 
+
+--- PDF PAGE 3 ---
+ 
+
+--- PDF PAGE 4 ---
+24CS074 
+CSPIT 
+iii 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ACKNOWLEDGEMENT 
+I would like to express my sincere gratitude to all those who supported and guided me 
+throughout my summer internship and the completion of this project report. 
+First of all, I am thankful to Sparks To Ideas, Ahmedabad, for giving me the opportunity 
+to undergo my summer internship in the field of Data Science. I am especially grateful to 
+my external guide, Mr. Vatsal Vadariya (Cyber Security Analyst , Sparks To Ideas), 
+for the continuous guidance, valuable suggestions and practical knowledge which helped 
+me to complete this project successfully. 
+I express my deep sense of gratitude to my internal guide, Prof. Hemang Thakar, 
+Assistant Professor, Department of Computer Science & Engineering, CSPIT, 
+CHARUSAT, for the constant support, encouragement and valuable guidance during the 
+internship period. 
+I am also thankful to Dr. Amit Thakkar, Head of the Department of Computer Science & 
+Engineering, and to Chandubhai S. Patel Institute of Technology (CSPIT), CHARUSAT, 
+for providing this platform of summer internship as a part of the curriculum. 
+Finally, I would like to thank my family and friends for their constant motivation and 
+support throughout the internship. 
+ 
+ 
+Patel Rudra Kanubhai (24CS074) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 5 ---
+24CS074 
+CSPIT 
+iv 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ABSTRACT 
+Phishing emails remain one of the most common entry points for cyberattacks because 
+they exploit human trust instead of software flaws. This report presents KarnaKavach, a 
+web-based system that analyses an email submitted by a user and produces an explainable 
+phishing-risk assessment. The system combines three independent detection techniques. 
+The first is a deterministic rule engine with twenty rule identifiers covering suspicious 
+URLs, sender spoofing, brand impersonation, urgency, credential requests, payment lures 
+and dangerous attachments. The second is a supervised machine-learning classifier that 
+uses TF-IDF features (word 1–3-grams) and Logistic Regression, enriched with structural 
+“signal tokens” that describe the sender domain. The third is the Google Gemini large 
+language model, queried with a schema-constrained prompt. In hybrid mode, the scores 
+are fused as 25% rule, 35% ML and 40% AI, with a 40/60 rule/ML fallback when the AI 
+is unavailable, and mapped to HIGH, MEDIUM and LOW risk levels. 
+The application is built with React 19, TypeScript and Vite on the frontend, an Express 
+server that orchestrates Python scikit-learn scripts as subprocesses, Firebase 
+Authentication and Cloud Firestore for per-user data protected by security rules, and 
+Docker and Render for deployment. Supporting features include raw-email parsing, static 
+URL analysis, a dashboard, a detailed intelligence report with PDF and JSON export, a 
+searchable scan history, user feedback, dataset compilation and versioned model 
+retraining with live progress streaming. The recorded hold-out evaluation of the current 
+model reports 100% accuracy on 28 test emails (version 1: 96.15% on 26). Because the 
+dataset contains only 138 emails, these figures demonstrate a working pipeline rather than 
+real-world accuracy, and the report discusses this limitation together with directions for 
+future work. 
+Keywords: Phishing Detection, Cybersecurity, Machine Learning, TF-IDF, Logistic 
+Regression, Generative AI, Google Gemini, Hybrid Detection, Explainability, Firebase. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 6 ---
+24CS074 
+CSPIT 
+v 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+DESCRIPTION OF PROJECT 
+Project Title: KarnaKavach — AI-Powered Phishing Email Detection System 
+Domain: Cybersecurity – Phishing Email and Malicious URL Detection using Machine 
+Learning and Generative AI 
+Project Duration: 15th May 2026 to 15 June 2026 
+Repository: https://github.com/Rudra-Patel-CS/Karna_Kavach 
+Technology Stack: React 19, TypeScript, Vite, Tailwind CSS, Node.js, Express, Python, 
+scikit-learn, Google Gemini API, Firebase Authentication, Cloud Firestore, Docker, 
+Render 
+KarnaKavach is a full-stack web application that helps users decide whether an email is a 
+phishing attempt before acting on it. A user submits an email by typing its fields, pasting 
+its raw source or uploading a file. The system analyses the sender, subject, body, 
+embedded links and attachment metadata with a rule engine, a trained machine-learning 
+model and the Gemini AI model, and then reports a combined risk score together with the 
+reasons behind it. 
+Besides detection, the project provides a complete user workflow: secure sign-in, a 
+personal dashboard, a history of past scans with search, comparison and export, detailed 
+printable reports, and a feedback loop through which wrong predictions can be corrected, 
+compiled into a dataset and used to retrain the model. The project was developed 
+individually and covers frontend development, backend API design, machine-learning 
+engineering, cloud integration and deployment. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 7 ---
+24CS074 
+CSPIT 
+vi 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+TABLE OF CONTENTS 
+ACKNOWLEDGEMENT ................................................................................................ iii 
+ABSTRACT ....................................................................................................................... iv 
+DESCRIPTION OF PROJECT ........................................................................................ v 
+LIST OF FIGURES .......................................................................................................... ix 
+LIST OF TABLES ............................................................................................................. x 
+CHAPTER 1 INTRODUCTION ...................................................................................... 1 
+1.1 PROJECT OBJECTIVES .......................................................................................... 1 
+1.2 PROBLEM STATEMENT ........................................................................................ 2 
+1.3 SCOPE OF THE PROJECT ...................................................................................... 2 
+1.4 OVERVIEW OF PROJECT ACTIVITIES ............................................................... 3 
+1.5 PROJECT WORKFLOW .......................................................................................... 3 
+CHAPTER 2 TOOLS AND TECHNOLOGIES ............................................................. 5 
+2.1 INTRODUCTION TO REACT, TYPESCRIPT AND VITE ................................... 5 
+2.1.1 TAILWIND CSS, RECHARTS AND jsPDF ................................................................ 5 
+2.2 INTRODUCTION TO NODE.JS AND EXPRESS .................................................. 6 
+2.3 INTRODUCTION TO PYTHON ............................................................................. 6 
+2.3.1 INTRODUCTION TO SCIKIT-LEARN ....................................................................... 6 
+2.3.2 INTRODUCTION TO PANDAS, NUMPY AND JOBLIB .......................................... 6 
+2.4 INTRODUCTION TO GOOGLE GEMINI API ...................................................... 7 
+2.5 INTRODUCTION TO FIREBASE ........................................................................... 7 
+2.6 INTRODUCTION TO DOCKER AND RENDER ................................................... 7 
+2.7 TECHNOLOGY STACK SUMMARY .................................................................... 7 
+2.8 HARDWARE REQUIREMENTS ............................................................................ 8 
+2.9 SOFTWARE REQUIREMENTS .............................................................................. 8 
+CHAPTER 3 SYSTEM DESIGN AND IMPLEMENTATION ..................................... 9 
+3.1 TASK 1 – REQUIREMENT ANALYSIS ................................................................ 9 
+3.1.1 FUNCTIONAL REQUIREMENTS .............................................................................. 9 
+3.1.2 NON-FUNCTIONAL REQUIREMENTS .................................................................. 10 
+3.1.3 ASSUMPTIONS AND CONSTRAINTS .................................................................... 10 
+3.2 TASK 2 – SYSTEM ARCHITECTURE AND DESIGN ....................................... 10 
+3.2.1 END-TO-END SYSTEM FLOW ................................................................................ 12 
+3.2.2 USE CASE DIAGRAM .............................................................................................. 13 
+3.2.3 DATA MODEL (ER DIAGRAM) .............................................................................. 14 
+3.2.4 MODULE (CLASS) DIAGRAM OF THE PYTHON BACKEND ............................ 15 
+3.2.5 REST API DESIGN .................................................................................................... 15 
+3.3 TASK 3 – EMAIL INPUT, PARSING AND PREPROCESSING ......................... 16 
+ 
+ 
+ 
+
+--- PDF PAGE 8 ---
+24CS074 
+CSPIT 
+vii 
+Department of Computer Science & Engineering 
+ 
+ 
+3.3.1 OBJECTIVE AND OVERVIEW ................................................................................ 16 
+3.3.2 INPUT MODES IN THE ANALYZER ...................................................................... 16 
+3.3.3 WORKING PRINCIPLE OF THE PARSER .............................................................. 17 
+3.3.4 TEXT CLEANING AND NORMALISATION .......................................................... 18 
+3.4 TASK 4 – RULE-BASED DETECTION ENGINE ................................................ 18 
+3.4.1 CONCEPT ................................................................................................................... 18 
+3.4.2 IMPLEMENTATION .................................................................................................. 19 
+3.5 TASK 5 – URL ANALYSIS MODULE ................................................................. 20 
+3.5.1 CONCEPT ................................................................................................................... 20 
+3.5.2 IMPLEMENTATION .................................................................................................. 21 
+3.6 TASK 6 – MACHINE-LEARNING MODULE ..................................................... 22 
+3.6.1 CONCEPTS: SUPERVISED LEARNING, TF-IDF AND LOGISTIC 
+REGRESSION ...................................................................................................................... 22 
+3.6.2 FEATURE ENGINEERING WITH SIGNAL TOKENS ............................................ 23 
+3.6.3 MODEL CONFIGURATION ..................................................................................... 23 
+3.6.4 TRAINING PIPELINE ................................................................................................ 24 
+3.6.5 INFERENCE PIPELINE AND POST-PROCESSING ............................................... 24 
+3.6.6 MODEL EVALUATION ............................................................................................ 25 
+3.7 TASK 7 – GEMINI AI ANALYSIS MODULE ..................................................... 27 
+3.7.1 CONCEPT: GENERATIVE AI AND PROMPT ENGINEERING............................. 27 
+3.7.2 IMPLEMENTATION .................................................................................................. 27 
+3.7.3 RELIABILITY: RETRY, FALLBACK AND SIMULATION ................................... 27 
+3.8 TASK 8 – HYBRID DETECTION AND SCORE FUSION .................................. 28 
+3.8.1 MOTIVATION ............................................................................................................ 28 
+3.8.2 IMPLEMENTATION .................................................................................................. 28 
+3.9 TASK 9 – FRONTEND AND USER INTERFACE ............................................... 29 
+3.9.1 AUTHENTICATION INTERFACE ........................................................................... 29 
+3.9.2 DASHBOARD ............................................................................................................ 30 
+3.9.3 EMAIL ANALYZER .................................................................................................. 31 
+3.9.4 INTELLIGENCE REPORT VIEW ............................................................................. 32 
+3.9.5 SCAN HISTORY ........................................................................................................ 33 
+3.9.6 SETTINGS .................................................................................................................. 34 
+3.10 TASK 10 – AUTHENTICATION, DATABASE AND PERSISTENCE ............. 35 
+3.10.1 AUTHENTICATION FLOW .................................................................................... 35 
+3.10.2 FIRESTORE COLLECTIONS .................................................................................. 36 
+3.10.3 SECURITY RULES AND DATA ISOLATION ...................................................... 37 
+3.10.4 LOCAL-STORAGE FALLBACK (OFFLINE / DEMO MODE) ............................. 38 
+3.11 TASK 11 – FEEDBACK, DATASET MANAGEMENT AND 
+RETRAINING ............................................................................................................... 38 
+3.11.1 FEEDBACK COLLECTION .................................................................................... 38 
+3.11.2 ML CENTER ............................................................................................................. 39 
+ 
+ 
+
+--- PDF PAGE 9 ---
+24CS074 
+CSPIT 
+viii 
+Department of Computer Science & Engineering 
+ 
+ 
+3.11.3 DATASET MANAGER ............................................................................................ 40 
+3.11.4 RETRAINING AND VERSION MANAGEMENT.................................................. 42 
+3.12 TASK 12 – DEPLOYMENT AND SETUP .......................................................... 43 
+CHAPTER 4 TESTING, RESULTS AND LEARNING EXPERIENCES ................. 45 
+4.1 TESTING OBJECTIVES AND ENVIRONMENT ................................................ 45 
+4.2 TEST CASES .......................................................................................................... 45 
+4.3 RESULTS ................................................................................................................ 46 
+4.4 KNOWLEDGE ACQUIRED / SKILLS LEARNT ................................................. 47 
+4.5 INDUSTRY PRACTICES ADAPTED ................................................................... 48 
+4.6 REAL-TIME APPLICABILITY ............................................................................. 48 
+CHAPTER 5 CONCLUSION ......................................................................................... 49 
+5.1 FUTURE SCOPE .................................................................................................... 49 
+5.2 LIMITATIONS ....................................................................................................... 50 
+PROJECT REPOSITORY .............................................................................................. 51 
+REFERENCES ................................................................................................................. 52 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 10 ---
+24CS074 
+CSPIT 
+ix 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+LIST OF FIGURES 
+ 
+Figure Name 
+Page No. 
+Figure 1.1 Workflow of the Proposed System 
+3 
+Figure 3.1 System Architecture of KarnaKavach 
+11 
+Figure 3.2 End-to-End System Flow of KarnaKavach 
+12 
+Figure 3.3 Use Case Diagram of KarnaKavach 
+13 
+Figure 3.5 Module Diagram of the Python ML Backend 
+15 
+Figure 3.6 Email Analyzer – Structured Input Mode and Engine Selector 
+17 
+Figure 3.7 Email Analyzer – Paste Raw Mode with File Ingestion 
+17 
+Figure 3.8 URL Analysis Workflow and Scoring 
+21 
+Figure 3.9 ML Training and Inference Pipelines 
+24 
+Figure 3.10 Comparison of Recorded Metrics for Model Versions 1 and 2 
+26 
+Figure 3.11 Confusion Matrices of the Recorded Model Versions 
+26 
+Figure 3.12 Hybrid Score Fusion and Fallback Logic 
+29 
+Figure 3.13 KarnaKavach Authentication Interface 
+30 
+Figure 3.14 Dashboard of a New Account (No Scans Recorded) 
+31 
+Figure 3.15 Dashboard with Scan and Feedback Statistics 
+31 
+Figure 3.16 Intelligence Report – Risk Gauge and AI Summary 
+33 
+Figure 3.17 Intelligence Report – Threat Vector Radar and Extracted Vectors 
+33 
+Figure 3.18 Scan History with Search, Filters, Compare and Export 
+34 
+Figure 3.19 Settings – General Configuration and System Diagnostics 
+35 
+Figure 3.20 Firebase Authentication Console with Registered Users 
+35 
+Figure 3.21 Firestore – scans Collection Document 
+36 
+Figure 3.22 Firestore – feedback Collection Document 
+36 
+Figure 3.23 Firestore – settings Collection Document 
+37 
+Figure 3.24 Firestore – users Collection Document 
+37 
+Figure 3.25 Feedback Collection and Retraining Flow 
+39 
+Figure 3.26 ML Center – Model Information and Feedback Analytics 
+40 
+Figure 3.27 ML Center – Feedback Export, Auto-Retrain Threshold and Retrain 
+Control 
+40 
+Figure 3.28 Dataset Manager – Compilation Statistics and Class Balance 
+41 
+Figure 3.29 Dataset Manager – Sanitised Dataset Preview with Filters 
+41 
+Figure 3.30 Exported Feedback Dataset (CSV) Download 
+42 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 11 ---
+24CS074 
+CSPIT 
+x 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+LIST OF TABLES 
+ 
+Table Name 
+Page No. 
+Table 2.1 Technology Stack of KarnaKavach 
+8 
+Table 2.2 Hardware Requirements 
+8 
+Table 2.3 Software Requirements 
+8 
+Table 3.1 Functional Requirements 
+10 
+Table 3.2 REST API Endpoints Implemented in server.ts 
+16 
+Table 3.3 Rules Implemented in rule_engine.py 
+20 
+Table 3.4 Vectorizer and Classifier Configuration (models/classifier.py, 
+inference/predict.py) 
+23 
+Table 3.5 Recorded Model Metrics (models/metrics.json) 
+25 
+Table 3.6 Summary of Firestore Security Rules 
+38 
+Table 3.7 Environment Variables (.env.example, render.yaml) 
+44 
+Table 4.1 Test Cases for KarnaKavach 
+46 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 12 ---
+24CS074 
+CSPIT 
+1 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+CHAPTER 1 INTRODUCTION 
+Email is still one of the main ways organisations, universities and individuals 
+communicate, and that makes it one of the most heavily abused channels for cyberattacks. 
+Phishing is a form of social engineering. The attacker sends a message that imitates a 
+trusted sender, such as a bank, a university portal, a delivery company or a well-known 
+online service, and persuades the recipient to reveal credentials, open a malicious 
+attachment or visit a fraudulent website. Phishing targets human trust rather than a 
+software vulnerability, so firewalls and antivirus tools alone cannot stop it. 
+The project “KarnaKavach — AI-Powered Phishing Email Detection System” was 
+developed to help a user decide whether an email is safe before acting on it. The name 
+combines Karna and Kavach (armour), a reference to the protective armour of Karna in 
+the Mahabharata. KarnaKavach is a full-stack web application. A user can submit an 
+email by typing its fields, pasting its raw source, or uploading a text, .eml, .json or 
+image file. The email is then analysed by three complementary detection techniques: a 
+deterministic rule engine, a supervised machine-learning classifier (TF-IDF features 
+with Logistic Regression), and the Google Gemini generative AI model. The application 
+combines their outputs into one risk score and explains which indicators led to the 
+verdict. 
+Beyond detection, the project includes the supporting features needed in a usable security 
+tool: user authentication with Firebase, a per-user scan history stored in Cloud Firestore, a 
+dashboard of scan statistics, a detailed intelligence report with PDF and JSON export, 
+static analysis of suspicious URLs, a feedback mechanism through which users can 
+correct wrong predictions, and an ML Center from which the dataset can be compiled and 
+the model retrained with progress streamed to the browser. 
+1.1 PROJECT OBJECTIVES 
+The objectives of the project are the following: 
+• 
+To study phishing and social-engineering techniques and identify the textual, 
+structural and URL-based indicators that distinguish phishing emails from 
+legitimate ones. 
+• 
+To design a rule engine that detects well-known phishing indicators 
+deterministically and explains every rule it triggers. 
+• 
+To build, train and evaluate a supervised machine-learning classifier for email text 
+ 
+ 
+
+--- PDF PAGE 13 ---
+24CS074 
+CSPIT 
+2 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+using TF-IDF vectorisation and Logistic Regression, and to save the trained model 
+so that it can be reused for inference. 
+• 
+To integrate the Google Gemini API as a contextual analysis engine that returns a 
+structured, schema-validated threat report. 
+• 
+To combine the rule, ML and AI results in a weighted hybrid score, with a defined 
+fallback when the AI engine is unavailable. 
+• 
+To provide static (lexical) analysis of URLs, both inside an email and as a 
+standalone input. 
+• 
+To develop a responsive React web interface with authentication, a dashboard, 
+scan history, detailed reports, export functions and settings. 
+• 
+To provide a feedback, dataset-management and retraining workflow so that the 
+model can be improved with corrected examples. 
+• 
+To containerise the application with Docker and prepare it for deployment on 
+Render. 
+1.2 PROBLEM STATEMENT 
+Phishing emails are written to look legitimate. A typical attack combines an urgent tone 
+(“your account will be suspended within 24 hours”), a request for credentials or payment, 
+a link whose visible text hides its real destination, and a sender address that only 
+resembles the real organisation (for example paypa1-secure.com instead of paypal.com). 
+Checking these signals manually takes time and depends on the reader’s experience. 
+Keyword filters, on the other hand, are easy to evade and produce false alarms on genuine 
+institutional emails that also use words such as “verify” or “password”. 
+The problem addressed by this project is therefore: to design and implement a system that 
+accepts an email from a user, analyses its sender, subject, body, links and attachment 
+metadata with several independent techniques, and produces an explainable risk 
+assessment that a non-expert can understand and act on. 
+1.3 SCOPE OF THE PROJECT 
+The system is scoped as an on-demand analysis tool. The user explicitly submits an email, 
+and the system does not connect to a mailbox. The scope includes structured and raw 
+email input, rule-based, ML-based, AI-based and hybrid analysis, static URL analysis, 
+persistence of results per user, feedback collection, dataset compilation, model retraining 
+and containerised deployment. The following are outside the current scope: live inbox 
+monitoring (IMAP, POP3 or Gmail API), verification of SPF, DKIM and DMARC 
+authentication headers, sandbox execution of attachments, and live fetching of URLs or 
+ 
+
+--- PDF PAGE 14 ---
+24CS074 
+CSPIT 
+3 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+lookups in external threat-intelligence feeds. These are discussed under future scope in 
+Chapter 5. 
+1.4 OVERVIEW OF PROJECT ACTIVITIES 
+• 
+The project started with a study of phishing techniques and of existing approaches 
+to phishing detection, ranging from blacklists and keyword rules to statistical text 
+classification and large language models. 
+• 
+The Python backend was developed first. It contains the email parser, the text 
+cleaner, the feature extractor with structural “signal tokens”, the URL analyser, 
+the rule engine, and the TF-IDF + Logistic Regression training and inference 
+code. 
+• 
+A labelled dataset of legitimate and phishing emails (dataset.csv) was prepared, 
+and the model was trained and evaluated on a stratified 80:20 split. Metrics were 
+recorded in models/metrics.json. 
+• 
+A Node.js/Express server (server.ts) was written to expose the analysis functions 
+as REST endpoints. Each Python capability runs as a short-lived subprocess, and 
+the server calls the Gemini API with retry and model fallback. 
+• 
+The React + TypeScript frontend was built with Vite and Tailwind CSS. It 
+contains the Analyzer, Dashboard, History, Intelligence and Settings views, 
+together with the ML Center and Dataset Manager. 
+• 
+Firebase Authentication and Cloud Firestore were integrated for sign-in and per-
+user storage, with Firestore security rules and a local-storage fallback for offline 
+or demo use. 
+• 
+Finally, the feedback and retraining pipeline, Docker packaging and Render 
+configuration were completed, and the project was documented in this report. 
+1.5 PROJECT WORKFLOW 
+ 
+Figure 1.1 Workflow of the Proposed System 
+Explanation: Figure 1.1 shows the overall workflow. A user signs in, submits an email in 
+one of the supported formats, and the input is parsed and normalised. The selected 
+detection engine(s) analyse the email, and in hybrid mode the individual scores are fused 
+into a final 0–100 risk score with a HIGH, MEDIUM or LOW level. The result is 
+ 
+ 
+ 
+
+--- PDF PAGE 15 ---
+24CS074 
+CSPIT 
+4 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+displayed, stored in the scan history, and can be exported. Feedback on wrong predictions 
+is collected into a feedback dataset, which is used when the model is retrained. Later ML 
+inferences then use the retrained model. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 16 ---
+24CS074 
+CSPIT 
+5 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+CHAPTER 2 TOOLS AND TECHNOLOGIES 
+KarnaKavach is a full-stack application made of three cooperating layers: a browser-
+based single-page application, a Node.js application server, and a Python machine-
+learning backend. It also relies on two cloud services, Google Gemini and Google 
+Firebase. This chapter introduces the main technologies and explains the role each one 
+plays in the project. All versions are taken from package.json, requirements.txt and the 
+Dockerfile in the repository. 
+2.1 INTRODUCTION TO REACT, TYPESCRIPT AND VITE 
+React is an open-source JavaScript library for building user interfaces out of reusable 
+components. Each component holds its own state, and React re-renders only the parts of 
+the page whose state has changed. TypeScript is a typed superset of JavaScript. It adds 
+static type checking, which catches many errors at build time. Vite is a modern build tool 
+and development server that provides very fast hot-module reloading during development 
+and an optimised production bundle. 
+The KarnaKavach frontend uses React 19 with TypeScript (about 5.8) and Vite 6. Shared 
+data structures such as Scan, ThreatVector and UserSettings are defined in 
+src/types.ts, so the frontend components and the API responses use consistent field 
+names. 
+Features of React used in the Project 
+• 
+Function components with hooks (useState, useEffect, useMemo) for local state, 
+side effects and memoised filtering and sorting. 
+• 
+Conditional rendering of views (splash, authentication and application) controlled 
+by App.tsx. 
+• 
+Reusable 
+components 
+for 
+each 
+screen: 
+AnalyzerView, 
+DashboardView, 
+HistoryView, 
+IntelligenceView, 
+SettingsView, 
+MLCenter, 
+DatasetManager, 
+FeedbackPanel and Sidebar. 
+• 
+Animations through the Motion library and icons through Lucide React. 
+2.1.1 TAILWIND CSS, RECHARTS AND jsPDF 
+Tailwind CSS (v4) is a utility-first CSS framework, used to build the dark “cyber” theme 
+and its light-theme alternative. Recharts is a charting library for React that draws the 
+dashboard and analytics charts. jsPDF generates PDF documents in the browser and is 
+used in IntelligenceView.tsx to export a scan report as an A4 PDF. 
+ 
+ 
+ 
+
+--- PDF PAGE 17 ---
+24CS074 
+CSPIT 
+6 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+2.2 INTRODUCTION TO NODE.JS AND EXPRESS 
+Node.js is a JavaScript runtime built on Chrome’s V8 engine with an event-driven, non-
+blocking I/O model. Express is a minimal web framework for Node.js that provides 
+routing and middleware. In KarnaKavach, server.ts is a single Express 4 application. It 
+serves the built React application and exposes all REST endpoints under /api/ During 
+development it embeds Vite as middleware, and in production it serves the static dist 
+folder. 
+A key design decision is that the server does not reimplement the ML logic in JavaScript. 
+Instead, it uses Node’s child_process.spawn to start the relevant Python command-line 
+script (for example predict_cli.py). It writes the request as JSON to the script’s standard 
+input and reads the JSON result from its standard output. For long operations such as 
+retraining, the server forwards each progress line to the browser as a Server-Sent Event 
+(SSE). 
+2.3 INTRODUCTION TO PYTHON 
+Python is a high-level, interpreted language with a very large ecosystem for data science 
+and machine learning. The complete detection logic of KarnaKavach (parsing, cleaning, 
+feature extraction, rules, URL heuristics, training and inference) is written in Python 
+inside the karnakavach_backend/ package. 
+2.3.1 INTRODUCTION TO SCIKIT-LEARN 
+Scikit-learn is an open-source machine-learning library for Python. It provides consistent 
+implementations of preprocessing, classification and evaluation tools. The project uses 
+TfidfVectorizer to convert text into numerical feature vectors, LogisticRegression as 
+the classifier, train_test_split for a stratified hold-out split, and the sklearn.metrics 
+functions for accuracy, precision, recall, F1 score, ROC-AUC and the confusion matrix. 
+2.3.2 INTRODUCTION TO PANDAS, NUMPY AND JOBLIB 
+Pandas provides the DataFrame structure used to load, merge, validate and de-duplicate 
+the CSV datasets. NumPy supplies the numerical arrays used by scikit-learn. Joblib 
+serialises the fitted vectorizer and model to .pkl files (tfidf_vectorizer.pkl and 
+phishing_model.pkl), so the inference code can load them without retraining. 
+2.4 INTRODUCTION TO GOOGLE GEMINI API 
+Google Gemini is a family of multimodal large language models available through the 
+ 
+ 
+
+--- PDF PAGE 18 ---
+24CS074 
+CSPIT 
+7 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Gemini API. The project uses the official @google/genai SDK (version 2.4). The server 
+requests a JSON response that must conform to a declared response schema, so the AI’s 
+output can be parsed reliably. Images (for example a screenshot of an email) can be sent 
+as inline data together with the text prompt. The server tries gemini-2.5-flash first and 
+falls back to gemini-2.0-flash and gemini-1.5-flash if a model is unavailable. 
+2.5 INTRODUCTION TO FIREBASE 
+Firebase Authentication provides sign-in with email and password and with OAuth 
+providers. KarnaKavach enables Email/Password, Google and GitHub sign-in. Cloud 
+Firestore is a NoSQL document database organised into collections and documents. 
+KarnaKavach stores user profiles, scans, feedback and settings in Firestore. Access is 
+controlled by Firestore Security Rules (firestore.rules), which ensure that a user can 
+read only the documents that belong to them. 
+2.6 INTRODUCTION TO DOCKER AND RENDER 
+Docker packages an application and its dependencies into a portable container image. 
+The project’s Dockerfile starts from node:20-bookworm-slim, installs Python 3 into a 
+virtual environment, installs the Node and Python dependencies, builds the frontend and 
+starts the Express server on port 3000. One container therefore runs both the Node and the 
+Python parts. Render is a cloud hosting platform. The render.yaml blueprint declares a 
+Docker-based web service and lists the required environment variables, whose secret 
+values are entered in the Render dashboard rather than committed to the repository. 
+2.7 TECHNOLOGY STACK SUMMARY 
+ 
+Layer 
+Technology 
+Version / Source 
+Purpose 
+Frontend 
+React + TypeScript 
+19.0.1 / ~5.8.2 
+Single-page user 
+interface 
+Build tool 
+Vite 
+^6.2.3 
+Dev server and 
+production bundling 
+Styling / UI 
+Tailwind CSS, Motion, 
+Lucide 
+^4.1.14, ^12.23.24, 
+^0.546.0 
+Theme, animation, 
+icons 
+Charts / 
+Export 
+Recharts, jsPDF 
+^3.8.1, ^4.2.1 
+Dashboard charts, PDF 
+reports 
+Server 
+Node.js + Express 
+Node 20 (Docker), 
+^4.21.2 
+REST API, subprocess 
+orchestration 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 19 ---
+24CS074 
+CSPIT 
+8 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Layer 
+Technology 
+Version / Source 
+Purpose 
+ML backend 
+Python, scikit-learn, 
+pandas, NumPy, joblib 
+requirements.txt 
+Parsing, rules, training, 
+inference 
+Generative AI 
+Google Gemini 
+(@google/genai) 
+^2.4.0 
+Contextual threat 
+analysis 
+Auth / 
+Database 
+Firebase Auth, Cloud 
+Firestore 
+firebase ^12.14.0 
+Sign-in and per-user 
+storage 
+Deployment 
+Docker, Render 
+Dockerfile, render.yaml Container build and 
+hosting 
+Table 2.1 Technology Stack of KarnaKavach 
+2.8 HARDWARE REQUIREMENTS 
+ 
+Component 
+Minimum Requirement 
+Processor 
+Intel Core i3 / AMD Ryzen 3 or equivalent (64-bit) 
+RAM 
+4 GB minimum (8 GB recommended for running Vite, Node 
+and Python together) 
+Storage 
+2 GB free space for the source code, node_modules and Python 
+packages 
+Display 
+Standard monitor / laptop display (the UI is responsive down to 
+mobile width) 
+Internet Connection 
+Required for Firebase, the Gemini API and package installation 
+Table 2.2 Hardware Requirements 
+2.9 SOFTWARE REQUIREMENTS 
+ 
+Software 
+Details 
+Operating System 
+Windows 10/11, Linux or macOS (Debian Bookworm inside 
+Docker) 
+Runtime 
+Node.js 20 LTS and Python 3 (3.11 or later recommended) 
+Package Managers 
+npm (package.json) and pip 
+(karnakavach_backend/requirements.txt) 
+IDE / Editor 
+Visual Studio Code 
+Browser 
+Any modern browser (Chrome, Edge, Firefox) with JavaScript 
+enabled 
+Cloud Services 
+Firebase project (Authentication + Firestore) and a Gemini API 
+key 
+Optional 
+Docker Desktop for container builds; a Render account for 
+deployment 
+Table 2.3 Software Requirements 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 20 ---
+24CS074 
+CSPIT 
+9 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+CHAPTER 3 SYSTEM DESIGN AND IMPLEMENTATION 
+This chapter describes how KarnaKavach was designed and implemented. Following the 
+task-based structure used for project documentation, the work is divided into tasks. Each 
+task explains the concept behind a module, how it is implemented in the source code, how 
+data flows through it, and its limitations. Source files are referred to by their path in the 
+repository (https://github.com/Rudra-Patel-CS/Karna_Kavach). Unless stated otherwise, 
+the description reflects the source code. Where a behaviour has been observed in the 
+running application, the corresponding screenshot is referenced. 
+3.1 TASK 1 – REQUIREMENT ANALYSIS 
+The first task was to define what the system must do and the quality constraints it must 
+satisfy. The requirements below were derived from the problem statement and are 
+verified against the implemented source code. 
+3.1.1 FUNCTIONAL REQUIREMENTS 
+ 
+ID 
+Requirement 
+Implementation evidence 
+FR-1 
+Users shall register and sign in using 
+email/password, Google or GitHub. 
+src/firebase.ts, AuthView.tsx 
+FR-2 
+Users shall submit an email as structured fields, 
+raw pasted text, or an uploaded .eml / .txt / .json / 
+image file. 
+AnalyzerView.tsx, 
+/api/parse_email 
+FR-3 
+Users shall choose the analysis engine: AI, ML 
+or Hybrid. 
+AnalyzerView.tsx 
+(analysisEngine state) 
+FR-4 
+The system shall return a 0–100 risk score, a risk 
+level, a summary, a confidence value and threat 
+indicators. 
+server.ts /api/analyze, /api/ml-
+analyze, /api/hybrid-analyze 
+FR-5 
+The system shall analyse URLs statically, both 
+inside emails and as standalone input. 
+url_analyzer.py, /api/analyze-url 
+FR-6 
+Scans shall be saved per user and listed with 
+search, filters, sorting, pagination, comparison 
+and export. 
+firebase.ts, HistoryView.tsx 
+FR-7 
+Users shall be able to view a detailed report of 
+one scan and export it as PDF or JSON. 
+IntelligenceView.tsx (jsPDF) 
+FR-8 
+Users shall submit feedback marking a prediction 
+as correct or incorrect. 
+FeedbackPanel.tsx, 
+MLFeedbackPanel.tsx, /api/ml-
+feedback 
+FR-9 
+The system shall compile a cleaned dataset and 
+retrain the ML model with live progress. 
+dataset_builder.py, retrain.py, 
+/api/retrain-pipeline 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 21 ---
+24CS074 
+CSPIT 
+10 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+ID 
+Requirement 
+Implementation evidence 
+FR-10 
+Users shall configure theme, language, 
+sensitivity, default engine, model and privacy 
+options. 
+SettingsView.tsx, userSettings.ts 
+Table 3.1 Functional Requirements 
+3.1.2 NON-FUNCTIONAL REQUIREMENTS 
+• 
+Explainability: every verdict must be accompanied by reasons (triggered rules, 
+influential terms, AI threat vectors) rather than only a label. 
+• 
+Availability and graceful degradation: the application must remain usable when 
+Gemini or Firebase is not configured. It falls back to a simulated AI response, a 
+rule + ML only hybrid score, and browser local storage respectively. 
+• 
+Data isolation: a user must be able to read and delete only their own scans, 
+feedback and settings (enforced by Firestore Security Rules). 
+• 
+Safety of URL analysis: suspicious URLs must never be visited by the server. 
+Analysis is purely lexical. 
+• 
+Usability: a responsive interface with dark and light themes, clear risk colours 
+and progress feedback for long operations. 
+• 
+Portability: the complete stack must build and run from one Docker image. 
+• 
+Secret management: API keys must be supplied through environment variables 
+and never committed (.env.example contains only placeholders). 
+3.1.3 ASSUMPTIONS AND CONSTRAINTS 
+The system assumes that the user can copy or export the email they want to check. It also 
+assumes that a Gemini API key and a Firebase project are configured for full 
+functionality. The machine-learning component is constrained by the size of the available 
+labelled dataset (138 records at the last recorded training run). The Python scripts are 
+started as separate processes per request, which keeps the design simple but adds model-
+loading latency to every ML call. 
+3.2 TASK 2 – SYSTEM ARCHITECTURE AND DESIGN 
+KarnaKavach follows a layered architecture, shown in Figure 3.1. The presentation 
+layer is a React single-page application running in the browser. The application layer is 
+the Express server in server.ts, which exposes REST endpoints and orchestrates the 
+other components. The detection layer consists of the Python ML backend, started as 
+subprocesses, and the external Gemini API. The data layer combines Cloud Firestore 
+(user data), Firebase Authentication, local CSV/JSON/PKL files on the server (datasets, 
+model artifacts, metrics), and browser local storage as a fallback. A separate training layer 
+ 
+
+--- PDF PAGE 22 ---
+24CS074 
+CSPIT 
+11 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+covers dataset compilation, retraining and evaluation, and the deployment layer packages 
+everything in one Docker container. 
+ 
+ 
+Figure 3.1 System Architecture of KarnaKavach 
+Explanation: The browser communicates only with the Express server, using HTTP and 
+JSON, and directly with Firebase for authentication and Firestore reads and writes. The 
+server never runs ML code in JavaScript. For each request it spawns the corresponding 
+Python CLI script (parse_cli.py, url_cli.py, predict_cli.py, hybrid_predict_cli.py, 
+feedback_cli.py, retrain.py, and so on), writes the input JSON to the script’s standard 
+input, and returns the JSON the script prints. The Gemini client in server.ts is created 
+only when the GEMINI_API_KEY environment variable is present. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 23 ---
+24CS074 
+CSPIT 
+12 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+3.2.1 END-TO-END SYSTEM FLOW 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 3.2 End-to-End System Flow of KarnaKavach 
+Explanation: Figure 3.2 traces a request from login to retraining. After authentication, 
+the user opens the Analyzer, optionally parses a raw email, and selects one of three 
+branches: ML (/api/ml-analyze), AI (/api/analyze) or Hybrid (/api/hybrid-analyze, 
+the default). Every branch produces a unified threat report, which is displayed and, if 
+Save Analysis History is enabled, written to Firestore or to local storage. Feedback is 
+recorded both in Firestore and in feedback_dataset.csv. When a retrain is requested, the 
+retraining pipeline merges the data, trains, evaluates and promotes the new model. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 24 ---
+24CS074 
+CSPIT 
+13 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+3.2.2 USE CASE DIAGRAM 
+ 
+Figure 3.3 Use Case Diagram of KarnaKavach 
+Explanation: The primary actor is the user (analyst). The user can register or sign in, 
+submit emails, parse raw emails, choose an engine, view reports, analyse URLs, manage 
+history, submit feedback and trigger dataset compilation and retraining. Gemini and 
+Firebase are secondary (system) actors. Gemini participates in AI and hybrid analysis, 
+while Firebase participates in sign-in and in storing history and feedback. The current 
+implementation has no separate administrator role: any signed-in user can open the ML 
+Center. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 25 ---
+24CS074 
+CSPIT 
+14 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+3.2.3 DATA MODEL (ER DIAGRAM) 
+ 
+Figure 3.4 Data Model of KarnaKavach (Firestore Collections and Server Files) 
+Explanation: Firestore is schemaless, so Figure 3.4 is a logical model reconstructed from 
+firestore.rules, src/firebase.ts, the service files and the Firestore console 
+screenshots. A users document is keyed by the Firebase UID. Each scans and feedback 
+document stores the owner’s userId, which acts as a foreign key and is checked by the 
+security rules. A settings document is keyed by the UID. The ml_models collection is 
+permitted by the rules as a model registry. The training data and model artifacts are not 
+stored in Firestore but as files on the server inside karnakavach_backend/. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 26 ---
+24CS074 
+CSPIT 
+15 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+3.2.4 MODULE (CLASS) DIAGRAM OF THE PYTHON BACKEND 
+ 
+Figure 3.5 Module Diagram of the Python ML Backend 
+Explanation: The backend is organised as a set of packages, each with a single 
+responsibility. preprocessing/ parses and cleans email text. feature_engineering/ 
+builds the model input and contains the rule engine and URL analyser. inference/ loads 
+the saved model and makes predictions. models/ defines the vectorizer and classifier 
+configuration and saves and loads artifacts. The top-level CLI scripts are thin adapters 
+between the Node server and these modules. 
+3.2.5 REST API DESIGN 
+ 
+Method & Endpoint 
+Python script / service 
+Purpose 
+POST /api/parse_email 
+parse_cli.py 
+Parse raw email text into fields, 
+URLs and attachments 
+POST /api/analyze-url 
+url_cli.py 
+Static risk analysis of one URL 
+GET /api/status 
+— 
+Reports whether the Gemini key 
+is configured 
+POST /api/analyze 
+url_cli.py + Gemini 
+AI-only analysis (with automatic 
+URL pre-scan) 
+POST /api/ml-analyze 
+predict_cli.py 
+ML-only analysis 
+POST /api/hybrid-analyze 
+hybrid_predict_cli.py + 
+Gemini 
+Rule + ML + AI fused analysis 
+POST /api/ml-feedback 
+feedback_cli.py 
+Append a labelled feedback row 
+to the CSV 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 27 ---
+24CS074 
+CSPIT 
+16 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Method & Endpoint 
+Python script / service 
+Purpose 
+GET /api/ml-status 
+ml_status_cli.py 
+Model version, dataset sizes, 
+feedback stats 
+POST /api/ml-settings 
+— (JSON file) 
+Store the auto-retrain threshold 
+POST /api/ml-retrain 
+retrain_cli.py (SSE) 
+Retrain from dataset + feedback 
+GET /api/dataset-stats 
+dataset_builder.py 
+Compile dataset and return 
+quality statistics 
+POST /api/retrain-pipeline 
+retrain.py (SSE) 
+Full build-train-evaluate-
+promote pipeline 
+GET /api/training-metrics 
+metrics.json 
+Current metrics and history 
+GET /api/ml-feedback-
+download, /api/metrics-
+download 
+— 
+Download feedback CSV / 
+metrics JSON 
+GET /firebase-config.js 
+— 
+Injects public Firebase config at 
+runtime 
+Table 3.2 REST API Endpoints Implemented in server.ts 
+Outcome: 
+A modular, layered design was obtained in which the user interface, the orchestration 
+server, the deterministic and statistical detectors, and the generative AI engine can each 
+be changed or replaced independently. 
+3.3 TASK 3 – EMAIL INPUT, PARSING AND PREPROCESSING 
+3.3.1 OBJECTIVE AND OVERVIEW 
+Detection is only as good as its input. Users copy emails in many shapes: complete 
+MIME source with headers, text copied from the Gmail or Outlook web interface (which 
+contains interface noise such as “Inbox” or “Reply”), or just a subject and body. The 
+purpose of this module is to turn any of these into a normalised structure of sender, reply-
+to, subject, body, URLs and attachment metadata. 
+3.3.2 INPUT MODES IN THE ANALYZER 
+The Analyzer (Figure 3.6) offers two modes through the Structured / Paste Raw switch. 
+In Structured mode, the user fills in the sender address, an optional Reply-To address, 
+the subject line and the email body, and can add mock attachments by name. In Paste 
+Raw mode (Figure 3.7), the user pastes the whole email and clicks Extract Information 
+Structure, which calls POST /api/parse_email and fills in the structured form 
+automatically. A drop zone also accepts files. Images are read as base64 data URIs and 
+sent to Gemini. .eml and .txt files are read as text and parsed. .json files are mapped 
+ 
+ 
+
+--- PDF PAGE 28 ---
+24CS074 
+CSPIT 
+17 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+from keys such as sender/from, subject and body/text. Any other file type, including 
+.msg, is not parsed: only its name, type and size are recorded as attachment metadata for 
+the attachment rules. 
+ 
+Figure 3.6 Email Analyzer – Structured Input Mode and Engine Selector 
+ 
+Figure 3.7 Email Analyzer – Paste Raw Mode with File Ingestion 
+3.3.3 WORKING PRINCIPLE OF THE PARSER 
+parse_raw_email() in preprocessing/email_parser.py first extracts every http(s) 
+URL from the whole text with a regular expression. It then decides how to parse the text. 
+If any line starts with a header such as From:, Subject:, Date: or To:, the text is treated 
+as an RFC 5322 message and parsed with Python’s standard email package 
+(message_from_string with the default policy). From, To, Reply-To, Cc, Bcc, Subject 
+and Date are read. Display names are separated from addresses with the pattern 
+ 
+ 
+
+--- PDF PAGE 29 ---
+24CS074 
+CSPIT 
+18 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+(.*?)\s*<([^>]+)>. For multipart messages, the parser walks the parts to collect the 
+text/plain body and the filename, content type and decoded size of each attachment. 
+If no header block is present, a heuristic parser is used. It examines the first fifteen lines, 
+discards common web-mail interface words, recognises explicit labels when present, 
+detects the sender with an email-address regular expression, treats the first short line as 
+the subject when no label exists, and takes the rest as the body. Each extracted field is 
+returned with a confidence value, together with a parsed_successfully flag. 
+3.3.4 TEXT CLEANING AND NORMALISATION 
+Before ML vectorisation, preprocessing/text_cleaner.py (clean_text) lower-cases the 
+text and removes punctuation and extra whitespace, so that surface variations do not 
+create separate vocabulary entries. Empty or missing fields are replaced with empty 
+strings by the CLI scripts and the training code (fillna("")), so a missing subject or 
+body does not crash the pipeline. 
+Limitations: 
+• 
+Only text/plain parts are used as the body. HTML-only emails depend on the 
+user pasting readable text. 
+• 
+Attachment contents are never opened or scanned. Only filename, type and size 
+are recorded. 
+• 
+Authentication headers (SPF, DKIM, DMARC, Received chains) are not 
+interpreted. 
+Outcome: 
+Heterogeneous user input is converted into one consistent structure, which all three 
+detection engines consume. 
+3.4 TASK 4 – RULE-BASED DETECTION ENGINE 
+3.4.1 CONCEPT 
+A rule-based detector encodes expert knowledge as explicit conditions, for example “a 
+link that uses a raw IP address instead of a domain name is suspicious”. Rules are 
+deterministic, fast and fully explainable, because the system can always name the rule 
+that fired. Their weakness is that they recognise only the patterns they were written for. In 
+KarnaKavach, the rule engine therefore acts as a transparent first opinion that 
+complements the statistical and AI engines. 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 30 ---
+24CS074 
+CSPIT 
+19 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+3.4.2 IMPLEMENTATION 
+run_rule_engine(sender, 
+subject, 
+body, 
+reply_to, 
+attachments) 
+in 
+feature_engineering/rule_engine.py evaluates the email against twenty rule identifiers 
+grouped into URL, sender/domain, content and attachment checks. Each rule that fires 
+adds points and is appended to triggered_rules with a severity and a human-readable 
+description. The sum is capped at 100 to give rule_score. The engine also derives an 
+urgency score (0–10), a credential-request flag, a sender-mismatch flag, the detected 
+brand, a count of suspicious keywords, and a threat category. The category is the class 
+of scam whose keyword patterns occur most often, for example Credential Theft, Lottery 
+Scam, Bank Scam, Invoice Scam, Technical Support Scam, Delivery Scam, Business 
+Email Compromise or Crypto Scam, with General Phishing as the default. 
+ 
+Rule ID 
+Severity 
+Points 
+Condition 
+HTTP_LINKS 
+Medium 
+15 
+Links use plain http 
+instead of https 
+IP_ADDRESS_URL 
+High 
+35 
+A URL host is a raw IP 
+address 
+SHORTENED_URLS 
+Medium 
+20 
+Known URL shortener 
+(e.g. bit.ly, tinyurl) 
+UNICODE_DOMAIN 
+High 
+30 
+Punycode (xn--) or non-
+ASCII characters in a 
+URL 
+SUSPICIOUS_TLD 
+High 
+30 
+Sender domain ends in 
+an abused TLD (.xyz, 
+.tk, ...) 
+CREDENTIAL_HARVEST / 
+CREDENTIAL_MENTION 
+Critical / 
+High 
+40 / 20 
+Two or more / one 
+credential keyword 
+HIGH_URGENCY / 
+URGENCY_LANGUAGE 
+High / 
+Medium 
+30 / 15 
+Three or more / one or 
+two urgency phrases 
+LOTTERY_SCAM 
+High 
+35 
+Two or more lottery or 
+prize phrases 
+EXCESSIVE_CAPS 
+Low 
+10 
+More than 25% capital 
+letters in a long text 
+TOO_MANY_URLS 
+Medium 
+15 
+More than five URLs 
+REPLY_TO_MISMATCH 
+High 
+30 
+Reply-To domain 
+differs from sender 
+domain 
+HOMOGRAPH_DOMAIN 
+Critical 
+45 
+Typosquatted brand 
+(e.g. paypa1, arnazon) 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 31 ---
+24CS074 
+CSPIT 
+20 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Rule ID 
+Severity 
+Points 
+Condition 
+BRAND_IMPERSONATION 
+Critical 
+35 
+Brand named in sender 
+but domain is not 
+official 
+FAKE_SYSTEM_SENDER 
+High 
+30 
+“security”/“support” 
+prefix on a free-mail 
+address 
+FAKE_PAYMENT 
+High 
+25 
+Two or more 
+payment/invoice 
+phrases 
+DANGEROUS_ATTACHMENT 
+Critical 
+45 
+.exe, .scr, .bat, .vbs, .js, 
+.lnk, .docm, .xlsm, .msi, 
+.ps1, .cab 
+ARCHIVE_ATTACHMENT 
+Medium 
+25 
+.zip, .rar, .7z, .tar, .gz 
+SUSPICIOUS_DOCUMENT_ATTACHMENT 
+High 
+30 
+Document whose 
+filename mentions 
+billing or invoice 
+Table 3.3 Rules Implemented in rule_engine.py 
+Because the score is additive, a single weak signal (for example one urgency phrase, 15 
+points) leaves the email in the LOW band, whereas a combination of strong signals (a 
+typosquatted domain together with a credential request, 45 + 40) quickly reaches the 
+HIGH band. This mirrors how a human analyst gains confidence as independent 
+indicators accumulate. 
+Limitations: 
+The weights were chosen by hand and have not been calibrated against a labelled corpus. 
+The homograph rule recognises only the substitutions it lists. Legitimate emails that 
+discuss passwords, for example a university portal notice, can trigger the credential rules, 
+which is why the rule score is never used alone in hybrid mode. 
+3.5 TASK 5 – URL ANALYSIS MODULE 
+3.5.1 CONCEPT 
+Most phishing emails rely on a link. Attackers obscure the real destination with IP-
+address hosts, URL shorteners, long URLs packed with misleading sub-domains 
+(paypal.com.secure-login.example.xyz), percent-encoding, or long base64-like tokens. 
+Many of these patterns can be detected from the URL string alone, without visiting the 
+site. This is called lexical or static URL analysis. 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 32 ---
+24CS074 
+CSPIT 
+21 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+3.5.2 IMPLEMENTATION 
+analyze_url(url) in feature_engineering/url_analyzer.py parses the URL with 
+urllib.parse.urlparse into scheme, host, port, path and query, and applies the eight 
+checks shown in Figure 3.8. The points are summed and capped at 100, and the URL is 
+classified as Safe (below 40), Suspicious (40–69) or High Risk (70 or above). The 
+response contains the URL, classification, risk score, reasons, protocol, domain, sub-
+domain, IP, port, parameters and an HTTPS flag. 
+ 
+Figure 3.8 URL Analysis Workflow and Scoring 
+URL analysis is used in three places. First, it is available as a standalone endpoint (POST 
+/api/analyze-url). Second, in AI mode the server extracts up to five unique URLs from 
+the subject and body with the expression (https?:\/\/[^\s"'><]+), analyses each one, 
+and adds the results to the Gemini prompt as context. Third, the ML inference raises the 
+phishing probability to at least 0.85 when a URL scores 80 or more, and to at least 0.65 
+when it scores 60 or more, unless the email contains links to known-safe services such as 
+Google Forms or Google Classroom. 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 33 ---
+24CS074 
+CSPIT 
+22 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Limitations: 
+The module deliberately never requests the URL, which is a security boundary, so it 
+cannot follow redirects, inspect page content, check certificates, or query reputation 
+services such as Google Safe Browsing. These are proposed as future enhancements. 
+They are not part of the current system. 
+3.6 TASK 6 – MACHINE-LEARNING MODULE 
+3.6.1 CONCEPTS: SUPERVISED LEARNING, TF-IDF AND LOGISTIC 
+REGRESSION 
+Phishing detection is treated as a binary supervised classification problem. Each 
+training example is an email with a known label, 0 for legitimate and 1 for phishing, and 
+the algorithm learns a function that maps a new email to a probability of being phishing. 
+Because a classifier works with numbers, the text must first be converted into numerical 
+feature vectors. 
+TF-IDF (Term Frequency – Inverse Document Frequency) gives each term t in 
+document d a weight that is high when the term is frequent in that document but rare 
+across the collection. With sublinear term frequency, as used in this project, the weight is: 
+tf(t,d) = 1 + log(count(t,d)) 
+idf(t) = log((1 + N) / (1 + df(t))) + 1 
+w(t,d) = tf(t,d) × idf(t) 
+Here N is the number of training documents and df(t) is the number of documents that 
+contain t. Each document vector is then L2-normalised. Common words such as “the” 
+receive low weights, while distinctive phrases such as “verify your account” receive high 
+weights. With n-grams of length one to three, short phrases become features in their own 
+right. 
+Logistic Regression computes a weighted sum of the features and passes it through the 
+sigmoid function to obtain a probability: 
+z = w·x + b  P(phishing | x) = σ(z) = 1 / (1 + e^(−z)) 
+The weights w are learned by minimising the regularised log-loss on the training data. 
+Each weight is interpretable: a large positive weight means the term pushes the prediction 
+towards phishing, and a negative weight pushes it towards legitimate. KarnaKavach uses 
+this property to explain its ML predictions. 
+ 
+ 
+
+--- PDF PAGE 34 ---
+24CS074 
+CSPIT 
+23 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+3.6.2 FEATURE ENGINEERING WITH SIGNAL TOKENS 
+Pure 
+word 
+frequencies 
+ ignore 
+structural 
+facts  
+about 
+ the 
+sender. 
+extract_features(sender, subject,  
+ body) in 
+feature_engineering/extractor.py therefore injects synthetic upper-case signal 
+tokens into the text before vectorisation. The token TRUSTED_DOMAIN is added four times 
+when the sender domain is on a hard-coded trusted list without a brand mismatch. 
+SUSPICIOUS_TLD  is 
+added 
+four 
+times  
+for 
+abused 
+top-level 
+domains, 
+and 
+BRAND_IMPERSONATION five times when a brand appears in the sender but the domain is 
+not the brand’s official one. HIGH_URGENCY and LOW_URGENCY reflect the number of 
+urgency  
+phrases.  
+NUMERIC_HYPHEN_DOMAIN,  
+ INSTITUTIONAL_DOMAIN  
+ and 
+GOOGLE_FORMS_LINK mark the corresponding structural features. The cleaned subject is 
+repeated twice so that it carries more weight than the body. Through this technique, a 
+text-only model can learn from metadata. 
+3.6.3 MODEL CONFIGURATION 
+ 
+Component 
+Parameter 
+Value and reason 
+TfidfVectorizer 
+max_features 
+8000 – upper bound on vocabulary size 
+ngram_range 
+(1, 3) – unigrams to trigrams for phrase 
+detection 
+stop_words 
+'english' – removes common function 
+words 
+sublinear_tf / min_df 
+True / 1 – log term frequency; keep rare 
+terms (small dataset) 
+LogisticRegression 
+class_weight 
+'balanced' – compensates for fewer 
+phishing samples 
+C 
+0.8 – slightly stronger L2 regularisation 
+than the default 1.0 
+solver / max_iter 
+lbfgs / 2000 
+Inference 
+PHISHING_THRESHOLD 
+0.60 – probability at or above which the 
+verdict is Phishing 
+Table 3.4 Vectorizer and Classifier Configuration (models/classifier.py, 
+inference/predict.py) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 35 ---
+24CS074 
+CSPIT 
+24 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+3.6.4 TRAINING PIPELINE 
+ 
+Figure 3.9 ML Training and Inference Pipelines 
+Training is implemented in training/train.py, retrain_cli.py and retrain.py, which 
+share the same core steps (Figure 3.9, upper row). The labelled data (columns sender, 
+subject, body, label) is loaded with pandas, and missing values are replaced with empty 
+strings. extract_features is applied to every row. The data is split 80:20 with 
+train_test_split(..., stratify=y, random_state=42), which keeps the phishing-to-
+legitimate ratio equal in both parts and makes the split reproducible. (For datasets with 
+fewer than 20 rows, the test fraction is reduced to 10%.) The vectorizer is fitted on the 
+training split only, and the test split is only transformed, which prevents vocabulary 
+statistics from leaking out of the test set. The classifier is then fitted, and the following 
+metrics are computed on the hold-out set: accuracy, precision, recall, F1 score, ROC-
+AUC and the confusion matrix. Finally the fitted vectorizer and model are saved with 
+joblib, and metrics.json and version.json are updated. 
+3.6.5 INFERENCE PIPELINE AND POST-PROCESSING 
+predict_email(sender, subject, body) in inference/predict.py loads the saved 
+artifacts on first use (Figure 3.9, lower row). It builds the same feature string as in 
+training, transforms it with the saved vectorizer, and obtains P(phishing) from 
+predict_proba. Several domain-knowledge overrides are then applied: 
+• 
+Trusted sender domain without a brand mismatch: the probability is capped at 
+0.30. 
+• 
+Suspicious top-level domain: the probability is raised to at least 0.65. 
+• 
+Brand impersonation: the probability is raised to at least 0.75. 
+• 
+Embedded URL with risk score of 80 or more: at least 0.85. Risk score of 60–79: 
+at least 0.65 (skipped when known-safe links are present). 
+ 
+ 
+
+--- PDF PAGE 36 ---
+24CS074 
+CSPIT 
+25 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+The email is labelled Phishing when the adjusted probability is at least 0.60. The 
+explanation lists the reasons for the overrides, the high-risk URLs, and the five most 
+influential terms present in the email, selected by the sign and size of their Logistic 
+Regression coefficients. The synthetic tokens are excluded from this list. The ML-only 
+endpoint returns the verdict, confidence, phishing probability (as percentages) and the 
+reasons. 
+Design note: 
+The overrides make the ML result more robust on clear-cut sender signals. However, they 
+also mean the reported ML probability is no longer a pure model output. In particular, the 
+trusted-domain cap could under-score a malicious message sent from a compromised 
+account on a trusted provider. In hybrid mode the rule engine and Gemini partly 
+compensate for this. 
+3.6.6 MODEL EVALUATION 
+Table 3.5 
+reproduces 
+the 
+metricsstored in 
+karnakavach_backend/models/metrics.json for the two recorded training runs. They 
+were not re-measured while this report was being prepared. The metrics are defined as 
+follows, where TP, TN, FP and FN are true or false positives and negatives, and phishing 
+is the positive class: 
+Accuracy = (TP + TN) / (TP + TN + FP + FN) 
+Precision = TP / (TP + FP) Recall = 
+TP / (TP + FN) 
+F1 = 2 · Precision · Recall / (Precision + Recall) 
+ 
+Version 
+Trained 
+(UTC) 
+Dataset (legit 
+/ phish) 
+Accuracy 
+Precision 
+Recall 
+F1 
+ROC-
+AUC 
+v1 
+2026-06- 
+20 
+130 (83 / 47) 
+0.9615 
+1.0000 
+0.8889 
+0.9412 
+0.9935 
+v2 
+2026-08- 
+01 
+138 (89 / 49) 
+1.0000 
+1.0000 
+1.0000 
+1.0000 
+1.0000 
+Table 3.5 Recorded Model Metrics (models/metrics.json) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 37 ---
+24CS074 
+CSPIT 
+26 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Figure 3.10 Comparison of Recorded Metrics for Model Versions 1 and 2 
+ 
+Figure 3.11 Confusion Matrices of the Recorded Model Versions 
+Interpretation: For version 2, the hold-out set held 28 emails (18 legitimate, 10 
+phishing), and all 28 were classified correctly. For version 1, one phishing email out of 26 
+test emails was missed, which explains its recall of 0.8889. These numbers show that the 
+model separates the emails in this particular dataset well. However, they must not be 
+read as real-world accuracy. The dataset is very small and was curated for the project, 
+one misclassification changes accuracy by about 3.6 percentage points, and no cross-
+validation or independent test corpus was used. A perfect score on 28 samples is 
+consistent with the test emails being similar to the training emails. A proper estimate of 
+generalisation would need a much larger, independently collected test set (see Section 
+5.2). 
+Outcome: 
+A complete, reproducible text-classification pipeline was implemented. The trained 
+model is saved, versioned and served for inference with explanations, and its recorded 
+ 
+ 
+
+--- PDF PAGE 38 ---
+24CS074 
+CSPIT 
+27 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+evaluation is reported together with its limitations. 
+ 
+3.7 TASK 7 – GEMINI AI ANALYSIS MODULE 
+3.7.1 CONCEPT: GENERATIVE AI AND PROMPT ENGINEERING 
+A large language model (LLM) can read an email the way an analyst does. It can notice 
+that a message signed by “HDFC Bank” asks the user to reply with an OTP, or that the 
+tone is inconsistent with the claimed sender, even when no fixed rule matches. The 
+behaviour of an LLM is guided through its prompt, which consists of instructions, 
+context and the required output format. Because LLM output is free text by default, 
+KarnaKavach uses controlled generation: the request declares responseMimeType: 
+"application/json" and a responseSchema, so the model must return a JSON object with 
+the required fields. 
+3.7.2 IMPLEMENTATION 
+In server.ts, the AI-only endpoint /api/analyze builds a prompt that defines the role 
+(“You are KarnaKavach, a … phishing email analyst”). It adds a sensitivity instruction 
+taken from the user’s setting: Low (minimise false positives), Medium (balanced) or High 
+(scrutinise every inconsistency). When the selected language is not English, it adds a 
+language instruction asking for the summary and threat vectors in that language. It then 
+includes the sender, subject and body, and the URL-analysis context. Screenshots 
+attached by the user are added as inlineData image parts, which makes the analysis 
+multimodal. The schema requires riskScore (0–100), riskLevel (HIGH, MEDIUM or 
+LOW, with HIGH at 70 or above and MEDIUM at 35–69), summary, confidence and an 
+array of threatVectors, each with a title, description, badge and type. 
+3.7.3 RELIABILITY: RETRY, FALLBACK AND SIMULATION 
+generateContentWithRetryAndFallback() tries the preferred model and then gemini-
+2.5-flash, gemini-2.0-flash and gemini-1.5-flash. Each model is retried up to three 
+times with exponential back-off (1 s, 2 s, 4 s). An HTTP 400 error skips directly to the 
+next model, because a malformed request will not succeed on retry. If no GEMINI_API_KEY 
+is configured, the endpoint returns a simulated response flagged with isSimulated: 
+true. This simulation is only a keyword heuristic with a randomised score (75–94 when 
+suspicious words or URLs are found, otherwise 5–29). It exists so that the interface can 
+be demonstrated, and it is not a real AI analysis. The Settings diagnostics panel shows 
+when the AI core is running in this mock-fallback mode. 
+ 
+
+--- PDF PAGE 39 ---
+24CS074 
+CSPIT 
+28 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Limitations: 
+LLM output is probabilistic. The same email may receive slightly different scores on 
+different runs, and the explanation is generated text that can occasionally be wrong. 
+KarnaKavach therefore shows the AI result next to the deterministic rule results and the 
+ML verdict instead of treating it as ground truth. Email content is sent to an external API, 
+which has privacy implications for confidential mail. 
+3.8 TASK 8 – HYBRID DETECTION AND SCORE FUSION 
+3.8.1 MOTIVATION 
+Each engine has a different failure mode. Rules are precise but narrow, the ML model 
+generalises only from its small training set, and the LLM is broad but non-deterministic. 
+Combining independent opinions reduces the effect of any single error and gives the user 
+several explanations side by side. Hybrid mode is the default engine in the Analyzer. 
+3.8.2 IMPLEMENTATION 
+POST /api/hybrid-analyze runs in three steps. Step 1: hybrid_predict_cli.py runs 
+predict_email() and run_rule_engine() in one Python process. It returns the rule score, 
+triggered rules, threat category, ML verdict and probability, and an email_intel object 
+(sender name, email and domain, trust level, urgency score, URL count, brand detected, 
+credential request, sender mismatch, and subject and body risk). This script also computes 
+a local hybrid_score (25% rule, 75% ML), which is informational only. Step 2: if 
+Gemini is configured, the server sends the email together with the Step 1 findings to 
+Gemini and receives a schema-validated report that also contains a threat category and 
+recommendations. Step 3: the scores are fused in server.ts (Figure 3.12): 
+With AI: Final = round(0.25 × R + 0.35 × M + 0.40 × A) Without AI: Final = 
+round(0.40 × R + 0.60 × M) 
+Here R is the rule score, M is the ML phishing probability expressed as 0–100, and A is 
+Gemini’s risk score. The final level is HIGH for 70 or above, MEDIUM for 35–69 and 
+LOW below 35. The threat vectors from the rules and from the AI are merged. The 
+response also contains the scoreBreakdown with the actual weights used, and a 
+comparison object that indicates whether the ML verdict and the AI verdict agree, so 
+disagreements are shown to the user rather than hidden. 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 40 ---
+24CS074 
+CSPIT 
+29 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Figure 3.12 Hybrid Score Fusion and Fallback Logic 
+Worked example: For a hypothetical email with R = 60, M = 80 and A = 90, the fused 
+score is 0.25·60 + 0.35·80 + 0.40·90 = 15 + 28 + 36 = 79, which is HIGH. If Gemini 
+were unavailable, the score would be 0.40·60 + 0.60·80 = 72, which is still HIGH. The 
+weights are design choices that give the AI the largest share because it sees the full 
+context. They have not been optimised experimentally, so this report does not claim that 
+the hybrid mode is more accurate than any individual engine. 
+3.9 TASK 9 – FRONTEND AND USER INTERFACE 
+The interface is a React single-page application whose root component App.tsx switches 
+between three states: a short animated splash screen (SplashView.tsx), the 
+authentication screen, and the main application shell. The shell consists of a sidebar 
+(Sidebar.tsx) with the Dashboard, Analyzer, Scan History, Intelligence and Settings 
+views, and a top bar that shows the engine connection status and the user’s avatar. On 
+small screens the sidebar collapses into a mobile menu. Settings changes are broadcast 
+with a custom browser event (karnakavach_settings_updated), so the theme and other 
+preferences apply immediately. 
+3.9.1 AUTHENTICATION INTERFACE 
+AuthView.tsx (Figure 3.13) provides Sign In and Register tabs with an email (“Operative 
+ID”) and password (“Encryption Key”) form, a password-visibility toggle, and buttons for 
+Google and GitHub sign-in. Firebase error codes such as a wrong password, an email 
+already in use, a closed pop-up or an unauthorised domain are mapped to readable 
+messages. A successful sign-in creates or updates the user’s profile document in Firestore. 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 41 ---
+24CS074 
+CSPIT 
+30 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Figure 3.13 KarnaKavach Authentication Interface 
+3.9.2 DASHBOARD 
+DashboardView.tsx summarises the user’s activity. All figures are computed in the 
+browser from the user’s scan list and feedback records, not from a separate analytics 
+service. The hero card leads to a new scan. Live Reports lists the most recent scans with a 
+search box. The average risk score is the mean riskScore of all scans. Scan Logs Volume 
+counts scans made today, this week and this month from their createdAt timestamps. 
+Risk Spectrum Distribution shows the proportion of LOW (safe), MEDIUM (suspicious) 
+and HIGH (phishing) scans. Feedback Intelligence shows how many predictions users 
+marked correct or incorrect, and an estimated accuracy, defined as correct feedback 
+divided by total feedback. Figure 3.14 shows the dashboard for a new account with no 
+scans. Figure 3.15 shows it after one scan with a risk score of 19% and one verified 
+feedback entry. The “100%” estimated accuracy there is based on a single entry and is not 
+a statistically meaningful accuracy figure. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 42 ---
+24CS074 
+CSPIT 
+31 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Figure 3.14 Dashboard of a New Account (No Scans Recorded) 
+ 
+Figure 3.15 Dashboard with Scan and Feedback Statistics 
+3.9.3 EMAIL ANALYZER 
+The Analyzer (Figures 3.6 and 3.7) is the main workspace. The Analysis Engine switch 
+selects Hybrid (default), AI or ML. On submission, the component checks that a body or 
+image is present, sends the request to the matching endpoint together with the user’s 
+sensitivity, language and model settings, and measures how long the analysis takes. It 
+then displays the risk meter, verdict, summary, threat vectors and, in hybrid mode, the 
+rule/ML/AI score breakdown. The scan is saved to history, and if the result is HIGH and 
+browser notification permission has been granted, a desktop notification “High Risk 
+Phishing Detected!” is shown. 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 43 ---
+24CS074 
+CSPIT 
+32 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Hybrid analysis result for a phishing email 
+ 
+AI-only analysis results for the same email 
+3.9.4 INTELLIGENCE REPORT VIEW 
+IntelligenceView.tsx presents the full report for one scan (Figures 3.16 and 3.17). It 
+shows the overall phishing verdict as a circular risk gauge with a severity badge, the 
+synthetic intelligence summary, the sender trust analysis, the recommended remediation, 
+the model confidence with the analysis timestamp, a threat-vector radar chart 
+(Urgency/Pressure, Sender Spoofing, URL Validity, Layout Suspicion and Keyword 
+Triggers), and a list of individually extracted vectors with severity badges. The Preview 
+Report and PDF export use jsPDF to produce an A4 report, and Export JSON downloads 
+the raw scan object. 
+ 
+ 
+
+--- PDF PAGE 44 ---
+24CS074 
+CSPIT 
+33 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+The example in Figure 3.16 is a real scan of a legitimate MSME Idea Hackathon 
+announcement from a 
+charusat.ac.in 
+address. 
+The rule engine raised a 
+CREDENTIAL_MENTION indicator because the email mentions “email ID & password 
+for login”. The AI summary explains that this mention refers to a legitimate government 
+portal, and the final result is a LOW risk score of 19. This shows the purpose of the 
+hybrid design: a rule that fired is still shown to the user, but it does not dominate the 
+verdict on its own. 
+ 
+Figure 3.16 Intelligence Report – Risk Gauge and AI Summary 
+ 
+Figure 3.17 Intelligence Report – Threat Vector Radar and Extracted Vectors 
+3.9.5 SCAN HISTORY 
+HistoryView.tsx (Figure 3.18) lists all saved scans. A text search matches the sender, 
+subject or summary. Quick filters select ALL, HIGH, MEDIUM or LOW, and an 
+ 
+ 
+
+--- PDF PAGE 45 ---
+24CS074 
+CSPIT 
+34 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+advanced Filters panel adds an engine filter and a date range (including a custom range). 
+Results can be sorted by date or other fields in ascending or descending order and are 
+paginated (10 per page by default). Each row offers re-analysis with a different engine, 
+JSON download, deletion, and Assess, which opens the Intelligence view. Compare mode 
+lets the user select two scans and view them side by side, Export CSV downloads the 
+filtered list, and Clear All removes the history. All filtering and sorting is done in memory 
+with useMemo on the scans already loaded, so Firestore needs no composite index. 
+ 
+Figure 3.18 Scan History with Search, Filters, Compare and Export 
+3.9.6 SETTINGS 
+SettingsView.tsx (Figure 3.19) has three tabs: General Config, ML Center and Dataset 
+Manager. General Config holds the theme (dark, light or system), the language, the AI 
+model (e.g. Gemini 2.5 Flash), the default analysis engine, the scan sensitivity level, 
+privacy toggles (save analysis history, automatic URL scanning, force OCR processing), 
+system notifications and the default export format (JSON or PDF). Settings are saved in 
+browser local storage (karnakavach_settings) and synchronised to the user’s settings 
+document in Firestore. The System Diagnostics Dashboard shows the live status of the 
+three back-end dependencies. In the captured screenshot, Firestore was online, the Gemini 
+core was in mock-fallback mode, and the local Python subprocess gateway was reported 
+as offline or unresponsive. In that state, AI results are simulated and ML results are 
+unavailable until the backend is running. 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 46 ---
+24CS074 
+CSPIT 
+35 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Figure 3.19 Settings – General Configuration and System Diagnostics 
+3.10 TASK 10 – AUTHENTICATION, DATABASE AND 
+PERSISTENCE 
+3.10.1 AUTHENTICATION FLOW 
+src/firebase.ts initialises Firebase from a configuration that the server injects at 
+runtime through /firebase-config.js, so the same Docker image can be deployed with 
+different projects. Email/password sign-in uses createUserWithEmailAndPassword and 
+signInWithEmailAndPassword, and Google and GitHub use signInWithPopup. After every 
+login, createOrUpdateUserProfile() writes the user’s name, email, photo URL, provider 
+and lastLoginAt to users/{uid}. Figure 3.20 shows registered users in the Firebase 
+console, signed in with the Google and email providers. 
+ 
+Figure 3.20 Firebase Authentication Console with Registered Users 
+ 
+ 
+ 
+
+--- PDF PAGE 47 ---
+24CS074 
+CSPIT 
+36 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+3.10.2 FIRESTORE COLLECTIONS 
+Figures 3.21 to 3.24 show the four user-data collections in the Firestore console. A scan 
+document stores the sender, subject, body, risk score, risk level, summary, confidence, 
+threat vectors, user ID and creation time. A feedback document stores the scan ID, 
+engine, predicted and corrected labels, confidence and a verified flag. A settings 
+document stores the preferences described above. A users document stores the profile 
+and counters. 
+ 
+Figure 3.21 Firestore – scans Collection Document 
+ 
+Figure 3.22 Firestore – feedback Collection Document 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 48 ---
+24CS074 
+CSPIT 
+37 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Figure 3.23 Firestore – settings Collection Document 
+ 
+Figure 3.24 Firestore – users Collection Document 
+3.10.3 SECURITY RULES AND DATA ISOLATION 
+firestore.rules enforces per-user isolation on the server side, independent of the 
+frontend code. A scan can be created only when request.resource.data.userId == 
+request.auth.uid and the fields have valid types and ranges (riskScore between 0 and 
+100, riskLevel in HIGH/MEDIUM/LOW, string sender, subject, body and summary, 
+numeric confidence). It can be read and deleted only by its owner, and it cannot be 
+updated: scans are immutable audit records. Feedback can be created and read only by its 
+owner and can never be updated or deleted. A user may read and write only their own 
+users and settings documents. Every path not listed is denied. 
+ 
+ 
+ 
+
+--- PDF PAGE 49 ---
+24CS074 
+CSPIT 
+38 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Collection 
+Create 
+Read 
+Update 
+Delete 
+scans 
+Owner + field validation 
+Owner 
+Denied 
+Owner 
+feedback 
+Owner + field validation 
+Owner 
+Denied 
+Denied 
+users 
+Owner 
+Owner 
+Owner 
+Denied 
+settings 
+Owner 
+Owner 
+Owner 
+Owner (write) 
+ml_models 
+Any signed-in user 
+Any signed-in 
+user 
+Any signed-in 
+user 
+Denied 
+Table 3.6 Summary of Firestore Security Rules 
+Observed discrepancy: re-analysing a scan from the history saves the updated result 
+with setDoc on the existing scan ID. The rules forbid updates, so this write is expected to 
+be rejected for an existing Firestore document, in which case the code falls back to local 
+storage. This interaction was not tested and should be resolved, either by saving a re-
+analysis as a new scan or by allowing a controlled update. 
+3.10.4 LOCAL-STORAGE FALLBACK (OFFLINE / DEMO MODE) 
+When no valid Firebase API key is configured (isDummy), the application still works. 
+Registration and login are simulated in local storage (karnakavach_registered_users, 
+karnakavach_offline_user), and scans are kept under karnakavach_scans_{uid}. A 
+failed Firestore write also falls back to local storage. This mode is intended for 
+demonstration only. The simulated login stores passwords in local storage in plain text 
+and must not be used for real accounts. 
+3.11 TASK 11 – FEEDBACK, DATASET MANAGEMENT AND 
+RETRAINING 
+3.11.1 FEEDBACK COLLECTION 
+After an analysis, the user can confirm that the verdict is correct or mark it as wrong and 
+choose the correct label. Feedback follows two separate paths (Figure 3.25). 
+FeedbackPanel.tsx with feedbackService.ts writes an immutable record to the 
+Firestore feedback collection, which feeds the statistics on the dashboard and in the ML 
+Center. MLFeedbackPanel.tsx sends the labelled email to POST /api/ml-feedback. The 
+server checks that both labels are either “Phishing” or “Legitimate” and passes the record 
+to feedback_cli.py, which cleans the fields, computes a SHA-256 hash of 
+sender|subject|body[:200] (the first 16 hex characters are used as the ID), skips 
+duplicates, and appends a row with a UTC timestamp to feedback_dataset.csv. 
+ 
+ 
+ 
+
+--- PDF PAGE 50 ---
+24CS074 
+CSPIT 
+39 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Figure 3.25 Feedback Collection and Retraining Flow 
+Feedback is a user opinion, not verified ground truth. A careless or malicious user could 
+submit a wrong label. Each record therefore carries a label_verified / verified flag, 
+and the dataset tools report class balance so that a reviewer can check the data before 
+retraining. 
+3.11.2 ML CENTER 
+The ML Center tab (Figures 3.26 and 3.27) shows the active model version, the model 
+type (TF-IDF + Logistic Regression), the training and feedback dataset sizes, the total 
+verified feedback, the last retraining date, the model status, the training metrics and the 
+feedback analytics. From here the user can export the feedback dataset as CSV, choose an 
+auto-retrain threshold (off, or every 50, 100 or 500 feedback samples), start a retrain, and 
+view the model version history. The threshold is stored with POST /api/ml-settings. 
+When it is reached, ml_status_cli.py reports should_auto_retrain and the ML Center 
+shows “Threshold reached — retrain recommended!”. Retraining is not started 
+automatically. It runs only when the user clicks Retrain Model. 
+Observed discrepancy: the ML Center in Figure 3.26 reports active version v1, zero 
+training samples and “Last Retrained: Never”, whereas models/metrics.json in the 
+repository records version 2 trained on 138 samples. The screenshot was taken on an 
+instance whose Python backend was not reachable (see Figure 3.19), so the panel showed 
+default values. The values in Section 3.6.6 are taken from the repository files. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 51 ---
+24CS074 
+CSPIT 
+40 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Figure 3.26 ML Center – Model Information and Feedback Analytics 
+ 
+Figure 3.27 ML Center – Feedback Export, Auto-Retrain Threshold and Retrain 
+Control 
+3.11.3 DATASET MANAGER 
+The Dataset Manager (Figures 3.28 and 3.29) compiles the user’s feedback records into a 
+clean, training-ready dataset. It shows the total, valid, invalid and duplicate record counts 
+and the last compile time. It also shows the class distribution as legitimate, phishing and 
+suspicious percentages, a highly imbalanced dataset warning when one class exceeds 
+80%, a breakdown of feedback by engine (Gemini AI or Machine Learning), and a 
+searchable, filterable preview of the sanitised records (by engine, predicted label and 
+correct label). Export Dataset (CSV) downloads the result (Figure 3.30). On the server 
+side, dataset_builder.py (exposed as /api/dataset-stats) performs the equivalent 
+compilation of dataset.csv and feedback_dataset.csv. It drops records whose subject 
+ 
+ 
+
+--- PDF PAGE 52 ---
+24CS074 
+CSPIT 
+41 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+and body are too short, removes duplicates by SHA-256 key, counts each class, and 
+computes a quality score that starts at 100 and loses points for a small dataset, an 
+imbalance above 80%, or more than 20% invalid rows. The result is written to 
+merged_dataset.csv and dataset_stats.json. 
+ 
+Figure 3.28 Dataset Manager – Compilation Statistics and Class Balance 
+ 
+Figure 3.29 Dataset Manager – Sanitised Dataset Preview with Filters 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 53 ---
+24CS074 
+CSPIT 
+42 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Figure 3.30 Exported Feedback Dataset (CSV) Download 
+3.11.4 RETRAINING AND VERSION MANAGEMENT 
+The Retrain Model button calls POST /api/ml-retrain, which runs retrain_cli.py. This 
+script loads dataset.csv and feedback_dataset.csv, merges and de-duplicates them, and 
+validates the labels. If the class ratio is worse than 3:1, it up-samples the minority class 
+with replacement. It then trains and evaluates as described in Section 3.6.4, saves 
+versioned artifacts (phishing_model_vN.pkl, tfidf_vectorizer_vN.pkl), overwrites the 
+active artifacts, and appends the metrics to the history in metrics.json and 
+version.json. After a successful run, the ML Center also records the new version in the 
+Firestore  ml_models collection  (saveModelVersion).  A  second  endpoint,  POST 
+/api/retrain-pipeline, runs retrain.py, which calls dataset_builder.py, backs up the 
+current model, trains, evaluates, records the training duration and the previous accuracy, 
+and restores the backup if training fails. Both endpoints stream progress lines to the 
+browser as Server-Sent Events (Content-Type: text/event-stream), followed by a final 
+complete or error event. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 54 ---
+24CS074 
+CSPIT 
+43 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Risk of poor-quality feedback: 
+Retraining on unreviewed feedback can harm the model, either by learning wrong labels 
+or by over-fitting to a few repeated examples. Up-sampling repeats existing minority 
+examples rather than adding new information. For these reasons retraining is kept a 
+deliberate, user-initiated action, and the dataset statistics are shown before it is run. 
+3.12 TASK 12 – DEPLOYMENT AND SETUP 
+The application can be run locally for development or as a Docker container in 
+production. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 55 ---
+24CS074 
+CSPIT 
+44 
+Department of Computer Science & Engineering 
+ 
+ 
+git clone https://github.com/Rudra-Patel-CS/Karna_Kavach.git 
+cd Karna_Kavach 
+npm install 
+pip install -r karnakavach_backend/requirements.txt 
+cp .env.example .env.local 
+# then fill in the placeholder values 
+npm run dev 
+# Express + Vite on http://localhost:3000 
+docker build -t karnakavach . 
+docker run -p 3000:3000 --env-file .env.local karnakavach 
+ 
+ 
+ 
+Local development: 
+ 
+Container build and run: 
+ 
+Variable 
+Purpose 
+PORT, NODE_ENV 
+Server port (3000) and mode (production / 
+development) 
+GEMINI_API_KEY 
+Google AI Studio key; if absent, the AI engine 
+runs in simulated mode 
+VITE_FIREBASE_API_KEY, 
+_AUTH_DOMAIN, _PROJECT_ID, 
+_STORAGE_BUCKET, 
+_MESSAGING_SENDER_ID, _APP_ID, 
+_DATABASE_ID, _MEASUREMENT_ID 
+Firebase web configuration; if absent, 
+offline/demo mode is used 
+PYTHONIOENCODING, PYTHONUTF8 
+Force UTF-8 for spawned Python processes 
+Table 3.7 Environment Variables (.env.example, render.yaml) 
+The Dockerfile uses node:20-bookworm-slim, installs Python 3 into the virtual 
+environment 
+/opt/venv (avoiding Debian’s “externally managed environment” 
+restriction), runs npm ci and pip install, copies the source, runs npm run build and 
+starts the server with npm start on port 3000. render.yaml declares a Docker web 
+service on Render’s free plan in the Oregon region. Every secret is declared with sync: 
+false, so its value is entered in the Render dashboard and never stored in Git. Common 
+problems are Firebase “unauthorized domain” errors, which require adding the deployed 
+domain under Firebase Authentication → Settings; a missing Python interpreter outside 
+Docker; a missing Gemini key, which results in simulated AI responses; and slow first 
+requests on Render’s free plan, whose instances sleep when idle. Model artifacts and CSV 
+files written at runtime are kept on the container’s file system, so a retrained model is lost 
+when the container is rebuilt unless the files are committed or a persistent disk is attached. 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 56 ---
+24CS074 
+CSPIT 
+45 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Deployment status: 
+The deployment configuration is present in the repository. The deployed URL and the 
+verification of a live vercel deployment are https://karna-kavach.vercel.app/ . 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 57 ---
+24CS074 
+CSPIT 
+46 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+CHAPTER 4 TESTING, RESULTS AND LEARNING 
+EXPERIENCES 
+This chapter describes how the system was tested, summarises the results supported by 
+evidence, and reflects on the knowledge gained while building the project. 
+4.1 TESTING OBJECTIVES AND ENVIRONMENT 
+The objectives of testing are to confirm that each functional requirement in Table 3.1 
+behaves as specified, that the system degrades gracefully when Gemini, Firebase or the 
+Python backend is unavailable, and that user data stays isolated. The repository contains 
+no automated unit-test suite. It does contain a built-in evaluation script, 
+karnakavach_backend/evaluate_model.py, with ten hand-written test emails (five 
+legitimate, such as Google Classroom, GitHub, NPTEL and university notices, and five 
+phishing, such as PayPal and Apple ID lures, a lottery and a fake grant) for checking the 
+ML model. Testing was done manually through the web interface in a desktop browser 
+with a Firebase project configured. 
+4.2 TEST CASES 
+Table 4.1 lists the test cases. A test is marked Pass (screenshot) only when one of the 
+screenshots in this report shows the expected behaviour. All other tests are marked Not 
+Executed, and their observed results should be filled in after they are run. 
+ 
+ID 
+Objective 
+Input / Condition 
+Expected Result 
+Observed 
+Result 
+Status 
+TC-01 
+Login screen 
+Open app, not signed in 
+Sign-in/Register form 
+with Google and 
+GitHub buttons 
+Shown in 
+Fig. 3.13 
+Pass 
+(screenshot) 
+TC-02 
+Google sign-in 
+Sign in with a Google 
+account 
+User profile created 
+in users/{uid} 
+Users listed 
+in Fig. 
+3.20, 
+profile in 
+Fig. 3.24 
+Pass 
+(screenshot) 
+TC-03 
+Email/password 
+registration 
+New email + password 
+Account created, app 
+opens 
+— 
+Not 
+Executed 
+TC-04 
+Raw email 
+parsing 
+Paste a full email, click 
+Extract 
+Form auto-filled with 
+sender, subject, body 
+Input 
+shown in 
+Fig. 3.7; 
+parsed 
+output not 
+captured 
+Not 
+Executed 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 58 ---
+24CS074 
+CSPIT 
+47 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+ID 
+Objective 
+Input / Condition 
+Expected Result 
+Observed 
+Result 
+Status 
+TC-05 
+Hybrid analysis 
+(legitimate 
+mail) 
+MSME hackathon 
+notice from 
+charusat.ac.in 
+LOW risk with 
+explanation 
+Risk 19, 
+LOW, 98% 
+confidence 
+(Fig. 3.16) 
+Pass 
+(screenshot) 
+TC-06 
+Hybrid analysis 
+(phishing mail) 
+Typosquatted sender + 
+credential request 
+HIGH risk, rules 
+HOMOGRAPH / 
+CREDENTIAL fired 
+— 
+Not 
+Executed 
+TC-07 
+ML-only 
+inference 
+evaluate_model.py test 
+emails 
+Predictions match 
+expected labels 
+— 
+Not 
+Executed 
+TC-08 
+URL analysis 
+http://192.168.1.5/login 
+IP_ADDRESS + 
+HTTP + keyword → 
+High Risk 
+— 
+Not 
+Executed 
+TC-09 
+Gemini 
+unavailable 
+No GEMINI_API_KEY 
+Simulated AI result 
+(isSimulated); hybrid 
+uses 40/60 weights 
+Diagnostics 
+show mock 
+fallback 
+(Fig. 3.19) 
+Partially 
+observed 
+TC-10 
+Scan persistence 
+Analyse with Save 
+History on 
+Scan document in 
+Firestore 
+Document 
+in Fig. 
+3.21; listed 
+in Fig. 3.18 
+Pass 
+(screenshot) 
+TC-11 
+History search / 
+filter / export 
+Filter by risk, export 
+CSV 
+Filtered list and CSV 
+file 
+List shown 
+in Fig. 
+3.18; 
+export not 
+captured 
+Not 
+Executed 
+TC-12 
+Feedback 
+persistence 
+Mark a prediction 
+correct 
+Feedback document 
+saved; stats updated 
+Fig. 3.22 
+and Fig. 
+3.15 (1 
+correct) 
+Pass 
+(screenshot) 
+TC-13 
+Dataset export 
+Click Export Dataset 
+(CSV) 
+feedback_dataset.csv 
+downloaded 
+Download 
+completed 
+(Fig. 3.30) 
+Pass 
+(screenshot) 
+TC-14 
+Data isolation 
+User B reads User A’s 
+scan 
+Permission denied by 
+rules 
+— 
+Not 
+Executed 
+TC-15 
+Retraining 
+Click Retrain Model 
+SSE progress; new 
+version, metrics 
+updated 
+— 
+Not 
+Executed 
+TC-16 
+Python backend 
+offline 
+Backend not reachable 
+Clear error / offline 
+status 
+Gateway 
+shown 
+offline (Fig. 
+3.19) 
+Partially 
+observed 
+TC-17 
+Invalid 
+feedback label 
+correct_label = “Spam” 
+HTTP 400 
+validation error 
+— 
+Not 
+Executed 
+Table 4.1 Test Cases for KarnaKavach 
+4.3 RESULTS 
+The evidence collected supports the following results: 
+ 
+ 
+ 
+
+--- PDF PAGE 59 ---
+24CS074 
+CSPIT 
+48 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+• 
+The complete application was built and runs in the browser. Authentication, the 
+dashboard, analyzer, intelligence report, history, settings, ML Center and dataset 
+manager were all captured from the running application (Figures 3.13–3.30). 
+• 
+A real scan of a legitimate institutional email was correctly assigned a LOW risk 
+(19/100). A rule indicator that fired was explained in context instead of producing 
+a false alarm (Figure 3.16). 
+• 
+Scans, feedback, settings and user profiles are persisted in the expected Firestore 
+collections with the field structures described in Section 3.10 (Figures 3.21–3.24). 
+• 
+The ML model recorded hold-out accuracies of 96.15% (v1) and 100% (v2) on 
+test sets of 26 and 28 emails (Table 3.5). Because these test sets are very small, 
+these figures demonstrate a working pipeline, not real-world detection 
+performance. 
+• 
+The feedback-to-dataset path works up to the CSV export (Figure 3.30). The 
+retraining endpoints are implemented, but a retraining run was not captured as 
+evidence for this report. 
+4.4 KNOWLEDGE ACQUIRED / SKILLS LEARNT 
+Technical Skills Acquired 
+• 
+Building a typed React 19 single-page application with Vite, Tailwind CSS, 
+Recharts, Motion and jsPDF. 
+• 
+Designing a REST API with Express and integrating Python through child 
+processes, standard-input/standard-output JSON and Server-Sent Events. 
+• 
+Text preprocessing, feature engineering, TF-IDF vectorisation and Logistic 
+Regression with scikit-learn, including stratified splitting, class weighting and 
+evaluation metrics. 
+• 
+Prompt engineering and structured (schema-constrained) output with the Gemini 
+API, with retry, back-off and model fallback. 
+• 
+Firebase Authentication with multiple providers, Cloud Firestore data modelling 
+and writing Security Rules. 
+• 
+Phishing indicators: typosquatting, brand impersonation, Reply-To mismatch, 
+URL obfuscation and dangerous attachment types. 
+• 
+Containerising a mixed Node.js and Python application with Docker and 
+preparing a Render blueprint. 
+Professional Skills Developed 
+• 
+Breaking a large system into independently testable modules. 
+• 
+Writing honest technical documentation that separates verified facts from 
+assumptions. 
+• 
+Debugging across language and network boundaries (browser, Node, Python, 
+cloud APIs). 
+ 
+ 
+
+--- PDF PAGE 60 ---
+24CS074 
+CSPIT 
+49 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+• 
+Time management and incremental delivery of features. 
+ 
+4.5 INDUSTRY PRACTICES ADAPTED 
+• 
+Secrets are kept out of source control through environment variables and an 
+.env.example template. 
+• 
+Security is enforced on the server side with Firestore Security Rules, not only by 
+hiding UI elements. 
+• 
+Graceful degradation and fallback paths are provided for every external 
+dependency. 
+• 
+Model artifacts and metrics are versioned, and a backup is restored automatically 
+if retraining fails. 
+• 
+Infrastructure is defined as code (Dockerfile, render.yaml) for reproducible builds. 
+• 
+The architecture is layered, with thin adapters (the CLI scripts) between 
+components. 
+4.6 REAL-TIME APPLICABILITY 
+The techniques used in KarnaKavach are the same families of techniques used in 
+commercial email-security products: rule engines, statistical text classifiers and, 
+increasingly, LLM-based triage. In its current form the project is suitable as an 
+educational and personal tool that helps students and staff check suspicious emails before 
+clicking a link, as a teaching aid for explaining phishing indicators, and as a base platform 
+for experimenting with detection models and score-fusion strategies. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 61 ---
+24CS074 
+CSPIT 
+50 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+CHAPTER 5 CONCLUSION 
+The project “KarnaKavach — AI-Powered Phishing Email Detection System” set out 
+to build an explainable tool that helps a user decide whether an email is a phishing 
+attempt. The implemented system combines a deterministic rule engine with twenty rule 
+identifiers, a TF-IDF + Logistic Regression classifier enriched with structural signal 
+tokens, and the Google Gemini large language model with schema-validated output. It 
+fuses their results with documented weights (25% rule, 35% ML, 40% AI) and a defined 
+fallback (40% rule, 60% ML) when the AI is unavailable. 
+Around this detection core, a complete web application was built. It provides multi-
+provider authentication, per-user Firestore storage protected by security rules, a 
+dashboard, a detailed intelligence report with PDF and JSON export, a searchable history 
+with comparison and CSV export, configurable sensitivity and language, static URL 
+analysis, and a feedback, dataset and retraining workflow with versioned model artifacts 
+and live progress. The whole stack is packaged in a single Docker image with a Render 
+deployment blueprint. 
+The objectives listed in Section 1.1 have been met at the level of implementation, and the 
+screenshots in Chapter 3 show the principal features running. The recorded ML metrics 
+are high, but they come from a 138-email dataset and should be treated as evidence of a 
+working pipeline rather than of real-world accuracy. Several tests remain to be executed 
+(Table 4.1). The main lesson of the project is that a useful security tool must be 
+transparent about why it reaches a verdict and about how much that verdict can be trusted. 
+5.1 FUTURE SCOPE 
+The following enhancements are proposed and are not part of the current 
+implementation: 
+• 
+Train and evaluate on a much larger public phishing corpus with k-fold cross-
+validation and an independent test set, and compare with other models (linear 
+SVM, gradient boosting, fine-tuned transformer models). 
+• 
+Calibrate the hybrid weights and thresholds experimentally, for example with 
+logistic stacking on a validation set. 
+• 
+Verify SPF, DKIM and DMARC results and analyse Received headers when full 
+email source is available. 
+• 
+Add URL reputation checks through services such as Google Safe Browsing, 
+ 
+ 
+ 
+
+--- PDF PAGE 62 ---
+24CS074 
+CSPIT 
+51 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+domain-age (WHOIS) lookups and safe, sandboxed redirect resolution. 
+• 
+Integrate with mailboxes (Gmail API or IMAP) or provide a browser or mail-
+client extension for one-click analysis. 
+• 
+Run the ML model in a persistent Python service (e.g. FastAPI) instead of a 
+subprocess per request, to reduce latency. 
+• 
+Add rate limiting, explicit CORS configuration, input-size limits and subprocess 
+time-outs on the server, and remove plain-text password storage from the demo 
+mode. 
+• 
+Add an administrator role with a review queue, so that feedback is verified before 
+it is used for retraining. 
+• 
+Use persistent storage for model artifacts so that retrained models survive 
+container rebuilds. 
+5.2 LIMITATIONS 
+• 
+Small dataset: the ML model was trained on 138 labelled emails. Its recorded 
+metrics cannot be generalised to real-world email traffic, and it may be biased 
+towards the institutional emails in the dataset. 
+• 
+Heuristic URL and rule analysis: the rules and URL checks are static and hand-
+weighted. Novel attacks that avoid the listed patterns will not be caught by them. 
+• 
+Generative AI reliability: Gemini output is probabilistic and can be wrong, and 
+email content is sent to an external service. Without an API key the AI result is 
+only a simulation. 
+• 
+Trusted-domain cap: the ML probability is capped at 0.30 for trusted domains, 
+which could under-score phishing sent from compromised accounts on those 
+domains. 
+• 
+No mailbox integration and no attachment content scanning. 
+• 
+Operational gaps: there is no automated test suite, no rate limiting, the Firestore 
+rules let any signed-in user write to ml_models, and a re-analysed scan may not 
+persist to Firestore because of the immutable-scan rule (Section 3.10.3). 
+• 
+Retraining must be started manually, and its quality depends on the correctness 
+of user feedback. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 63 ---
+24CS074 
+CSPIT 
+52 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+PROJECT REPOSITORY 
+GITHUB REPOSITORY:- 
+https://github.com/Rudra-Patel-CS/Karna_Kavach 
+The complete source code of KarnaKavach is available in the above GitHub repository. 
+This includes the React frontend (src/), the Express server (server.ts), the Python ML 
+backend (karnakavach_backend/), the training dataset, the Firestore security rules, the 
+Docker and Render deployment files, and the architecture diagrams. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PDF PAGE 64 ---
+24CS074 
+CSPIT 
+53 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+REFERENCES 
+[1] 
+Anti-Phishing Working Group (APWG). Phishing Activity Trends Reports. 
+Available at: https://apwg.org/trendsreports/ 
+[2] 
+I. Fette, N. Sadeh and A. Tomasic, “Learning to Detect Phishing Emails,” in 
+Proc. 16th International Conference on World Wide Web (WWW ’07), ACM, 
+2007, pp. 649–656. 
+[3] 
+G. Salton and C. Buckley, “Term-weighting approaches in automatic text 
+retrieval,” Information Processing & Management, vol. 24, no. 5, pp. 513–523, 
+1988. 
+[4] 
+F. Pedregosa et al., “Scikit-learn: Machine Learning in Python,” Journal of 
+Machine Learning Research, vol. 12, pp. 2825–2830, 2011. 
+[5] 
+Scikit-learn Developers. TfidfVectorizer – scikit-learn documentation. 
+Available at: https://scikit-
+learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectori 
+zer.h tml 
+[6] 
+Scikit-learn Developers. LogisticRegression – scikit-learn documentation. 
+Available at: https://scikit-
+learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.ht 
+ml 
+[7] 
+Google. Gemini API Documentation – Structured output. Available at: 
+https://ai.google.dev/gemini-api/docs/structured-output 
+[8] 
+Google. Firebase Authentication Documentation. Available at: 
+https://firebase.google.com/docs/auth 
+[9] 
+Google. Cloud Firestore Security Rules Documentation. Available at: 
+https://firebase.google.com/docs/firestore/security/get-started 
+[10] Meta Open Source. React Documentation. Available at: https://react.dev/ 
+[11] Vite. Vite Documentation. Available at: https://vite.dev/guide/ 
+[12] OpenJS Foundation. Express Documentation. Available at: 
+https://expressjs.com/ 
+[13] OpenJS Foundation. Node.js child_process Documentation. Available at: 
+https://nodejs.org/api/child_process.html 
+[14] MDN Web Docs. Using server-sent events. Available at: 
+https://developer.mozilla.org/en-US/docs/Web/API/Server-
+sent_events/Using_server-sent_events 
+[15] Python Software Foundation. email — An email and MIME handling package. 
+Available at: https://docs.python.org/3/library/email.html 
+[16] Python Software Foundation. urllib.parse — Parse URLs into components. 
+ 
+ 
+
+--- PDF PAGE 65 ---
+24CS074 
+CSPIT 
+54 
+Department of Computer Science & Engineering 
+ 
+ 
+ 
+ 
+ 
+Available at: https://docs.python.org/3/library/urllib.parse.html 
+[17] P. Resnick (Ed.), “Internet Message Format,” RFC 5322, IETF, 2008. Available 
+at: https://www.rfc-editor.org/rfc/rfc5322 
+[18] T. Berners-Lee, R. Fielding and L. Masinter, “Uniform Resource Identifier 
+(URI): Generic Syntax,” RFC 3986, IETF, 2005. Available at: https://www.rfc-
+editor.org/rfc/rfc3986 
+[19] Docker Inc. Dockerfile reference. Available at: 
+https://docs.docker.com/reference/dockerfile/ 
+[20] Render. Blueprint Specification (render.yaml). Available at: 
+https://render.com/docs/blueprint-spec 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 

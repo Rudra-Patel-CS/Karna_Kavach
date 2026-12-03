@@ -28,12 +28,19 @@ from datetime import datetime, timezone
 from models.classifier import get_vectorizer, get_model, MODEL_PATH, VECTORIZER_PATH
 from feature_engineering.extractor import extract_features
 from dataset_builder import build_dataset, MERGED_PATH
+from auto_learning import on_retrain_complete, release_lock
 import joblib
 
-BACKEND_DIR   = os.path.dirname(os.path.abspath(__file__))
+BACKEND_DIR   = (os.environ.get("KARNA_DATA_DIR") or os.path.dirname(os.path.abspath(__file__)))
 METRICS_PATH  = os.path.join(BACKEND_DIR, "models", "metrics.json")
 BACKUP_MODEL  = os.path.join(BACKEND_DIR, "models", "phishing_model_backup.pkl")
 BACKUP_VEC    = os.path.join(BACKEND_DIR, "models", "tfidf_vectorizer_backup.pkl")
+
+
+def _atomic_dump(obj, path: str):
+    tmp = f"{path}.{os.getpid()}.tmp"
+    joblib.dump(obj, tmp)
+    os.replace(tmp, path)
 
 
 def log(msg: str):
@@ -130,8 +137,8 @@ def retrain(feedback_path: str = None) -> dict:
 
     # ── Step 8: Save artifacts ─────────────────────────────────────────────────
     log("[STEP 6] Saving model artifacts...")
-    joblib.dump(vectorizer, VECTORIZER_PATH)
-    joblib.dump(model, MODEL_PATH)
+    _atomic_dump(vectorizer, VECTORIZER_PATH)
+    _atomic_dump(model, MODEL_PATH)
     log("[SAVE] Model and vectorizer saved.")
 
     # ── Step 9: Save metrics.json ──────────────────────────────────────────────
@@ -165,6 +172,11 @@ def retrain(feedback_path: str = None) -> dict:
         "training_duration_ms": duration_ms,
         "old_accuracy":     old_accuracy,
         "accuracy_improvement": round(acc - old_accuracy, 4) if old_accuracy is not None else None,
+        "sources": {
+            "original": int(stats.get("original_samples", 0)),
+            "auto_learning": int(stats.get("auto_learning_samples", 0)),
+            "human_feedback": int(stats.get("feedback_samples", 0)),
+        },
     }
 
     full_metrics = {"current": metrics}
@@ -191,6 +203,10 @@ def retrain(feedback_path: str = None) -> dict:
 
     # Final JSON result line (parsed by Node SSE handler)
     print(json.dumps({"success": True, "metrics": metrics}), flush=True)
+    try:
+        on_retrain_complete(success=True)
+    except Exception:
+        release_lock()
     return metrics
 
 
@@ -205,5 +221,9 @@ if __name__ == "__main__":
     except Exception as e:
         log(f"[ERROR] {e}")
         _restore_backup()
+        try:
+            on_retrain_complete(success=False)
+        except Exception:
+            release_lock()
         print(json.dumps({"success": False, "error": str(e)}), flush=True)
         sys.exit(1)

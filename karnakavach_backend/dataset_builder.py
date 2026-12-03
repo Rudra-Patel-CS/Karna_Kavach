@@ -21,11 +21,15 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
-BACKEND_DIR   = os.path.dirname(os.path.abspath(__file__))
+from auto_learning import load_auto_rows, MIN_CONFIDENCE
+
+BACKEND_DIR   = (os.environ.get("KARNA_DATA_DIR") or os.path.dirname(os.path.abspath(__file__)))
 ORIGINAL_PATH = os.path.join(BACKEND_DIR, "dataset.csv")
 FEEDBACK_PATH = os.path.join(BACKEND_DIR, "feedback_dataset.csv")
 MERGED_PATH   = os.path.join(BACKEND_DIR, "merged_dataset.csv")
 STATS_PATH    = os.path.join(BACKEND_DIR, "dataset_stats.json")
+
+AUTO_SAMPLE_RATIO = float(os.environ.get("KARNA_AUTO_SAMPLE_RATIO", "0.30"))
 
 LABEL_MAP = {
     "Phishing":   1,
@@ -121,7 +125,17 @@ def build_dataset(feedback_path: str = FEEDBACK_PATH) -> dict:
     orig_df = load_original()
     fb_df   = load_feedback(feedback_path)
 
-    frames = [f for f in [orig_df, fb_df] if not f.empty]
+    # Self-labelled predictions (high confidence) are merged between the
+    # original dataset and human feedback, so human labels win deduplication.
+    supervised = (0 if orig_df.empty else len(orig_df)) + (0 if fb_df.empty else len(fb_df))
+    auto_cap = int(max(10, supervised * AUTO_SAMPLE_RATIO))
+    auto_rows = load_auto_rows(MIN_CONFIDENCE, limit=auto_cap)
+    auto_df = pd.DataFrame(auto_rows)
+    if not auto_df.empty:
+        auto_df["source"] = "auto_learning"
+        print(f"[Builder] Auto-learning samples: {len(auto_df)} (capped at {auto_cap})")
+
+    frames = [f for f in [orig_df, auto_df, fb_df] if not f.empty]
     if not frames:
         return {"error": "No data available to build dataset."}
 
@@ -141,6 +155,7 @@ def build_dataset(feedback_path: str = FEEDBACK_PATH) -> dict:
     # Keep latest occurrence (last row wins for same key)
     combined = combined.drop_duplicates(subset=["_dedup"], keep="last")
     dups_removed = before_dedup - len(combined)
+    source_counts = combined["source"].value_counts().to_dict() if "source" in combined.columns else {}
     combined.drop(columns=["_dedup", "source"], inplace=True, errors="ignore")
     print(f"[Builder] Duplicates removed: {dups_removed}")
 
@@ -176,6 +191,10 @@ def build_dataset(feedback_path: str = FEEDBACK_PATH) -> dict:
         "n_phishing":      n_phishing,
         "n_legitimate":    n_legit,
         "n_suspicious":    0,   # merged into phishing for binary model
+        "original_samples": 0 if orig_df.empty else len(orig_df),
+        "feedback_samples": 0 if fb_df.empty else len(fb_df),
+        "auto_learning_samples": int(source_counts.get("auto_learning", 0)),
+        "human_feedback_samples": int(source_counts.get("feedback", 0)),
         "quality_score":   quality_score,
         "imbalance_warn":  imbalance_warn,
         "merged_path":     MERGED_PATH,

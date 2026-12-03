@@ -36,11 +36,21 @@ karnakavach_backend/feedback_dataset.csv
 # ML settings
 karnakavach_ml_settings.json
 
+# Self-learning runtime state (regenerated at runtime)
+karnakavach_backend/auto_labels.csv
+karnakavach_backend/auto_learning_state.json
+karnakavach_backend/models/.retrain.lock
+
 # Python cache
 __pycache__/
 *.pyc
 *.pyo
+api/__pycache__/
+karnakavach_backend/ml_settings.json
+karnakavach_backend/merged_dataset.csv
+karnakavach_backend/dataset_stats.json
 .pytest_cache/
+.deploy-upload.json
 
 # Keep the example file (safe — no real values)
 !.env.example

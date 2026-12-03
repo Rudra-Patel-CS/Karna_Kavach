@@ -2,8 +2,6 @@ import React, { useState, useRef, useEffect } from "react";
 import { Mail, SearchCode, ShieldAlert, Cpu, AlertTriangle, FileDown, Sparkles, Image as ImageIcon, X, Link as LinkIcon, Layers, Shield, Target, CheckCircle, ChevronDown, ChevronUp, Globe, FileText, Check, AlertCircle } from "lucide-react";
 import { Scan } from "../types";
 import { motion, AnimatePresence } from "motion/react";
-import MLFeedbackPanel from "./MLFeedbackPanel";
-import FeedbackPanel from "./FeedbackPanel";
 
 interface AnalyzerViewProps {
   onScanComplete: (newScan: Scan) => void;
@@ -302,57 +300,7 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
           };
         }
       } catch (err: any) {
-        console.warn("Backend analysis API unreachable. Running client-side sandboxed simulation fallback.", err);
-
-        // Simple client-side heuristic scanner fallback
-        const combinedText = `${sender} ${subject} ${body}`.toLowerCase();
-        const hasUrgent = combinedText.includes("urgent") || combinedText.includes("immediate") || combinedText.includes("action required") || combinedText.includes("suspended") || combinedText.includes("hold");
-        const hasBrands = combinedText.includes("microsoft") || combinedText.includes("netflix") || combinedText.includes("google") || combinedText.includes("bank") || combinedText.includes("paypal");
-        const hasCredential = combinedText.includes("password") || combinedText.includes("credential") || combinedText.includes("login") || combinedText.includes("reset");
-        const hasLinks = combinedText.includes("http://") || combinedText.includes("https://") || combinedText.includes("click here");
-
-        let score = 5;
-        const vectors: any[] = [];
-        const recommendations: string[] = ["Proceed with standard caution."];
-
-        if (hasUrgent) {
-          score += 25;
-          vectors.push({ title: "Urgent Language", description: "High-pressure or urgent action requested in subject or body.", badge: "Urgency", type: "warning" });
-          recommendations.push("Do not feel pressured by urgent calls to action.");
-        }
-        if (hasBrands) {
-          score += 20;
-          vectors.push({ title: "Brand Identity Check", description: "Email references a prominent service provider/brand.", badge: "Brand Match", type: "info" });
-          recommendations.push("Verify the sender's actual email domain matches the official brand.");
-        }
-        if (hasCredential) {
-          score += 30;
-          vectors.push({ title: "Credential Request", description: "Asks for sensitive login credentials, passwords, or reset details.", badge: "Auth Risk", type: "critical" });
-          recommendations.push("Never supply password credentials via links in emails.");
-        }
-        if (hasLinks) {
-          score += 15;
-          vectors.push({ title: "Embedded Links Detected", description: "Contains hyperlinks that may redirect to target landing pages.", badge: "Link Scan", type: "warning" });
-          recommendations.push("Hover over links to verify their true destination before clicking.");
-        }
-
-        if (score > 100) score = 100;
-        const level = score >= 70 ? "HIGH" : score >= 35 ? "MEDIUM" : "LOW";
-
-        if (vectors.length === 0) {
-          vectors.push({ title: "Behavioral Safe Baseline", description: "Linguistic vectors remain in standard user conversational bounds.", badge: "Clean", type: "success" });
-        }
-
-        report = {
-          riskScore: score,
-          riskLevel: level,
-          summary: `[SANDBOX SIMULATION MODE]\n\nThe analysis backend is unreachable (typically because static hosting like Vercel does not support custom Node/Python backends).\n\nAnalyzed inputs locally:\n- Sender: "${sender || "Unknown"}"\n- Subject: "${subject || "None"}"\n\nHeuristic results: ${score >= 35 ? "Suspicious indicators found. Proceed with caution." : "No immediate threat indicators found."}`,
-          confidence: 85.0,
-          threatCategory: score >= 70 ? "Credential Theft" : score >= 35 ? "General Phishing" : "Safe",
-          threatVectors: vectors,
-          recommendations: recommendations.filter(r => r !== "Proceed with standard caution." || recommendations.length === 1),
-          urlAnalysis: hasLinks ? [{ url: "Extracted links", classification: score >= 50 ? "Suspicious" : "Clean", risk_score: score, reasons: ["Found in message body"] }] : []
-        };
+        throw err;
       }
 
       const durationMs = Math.round(performance.now() - startTime);
@@ -404,16 +352,16 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
       <div className="xl:col-span-5 flex flex-col gap-6">
 
         {/* Engine Selection Block */}
-        <div className="glass-panel items-center justify-between flex rounded-3xl p-4 px-6 border border-neutral-800">
+        <div id="tour-analyzer-engine" className="glass-panel flex flex-col gap-3 rounded-3xl border border-neutral-800 p-4 px-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h3 className="font-display font-black text-xs uppercase tracking-widest text-[#7df4ff]">Analysis Engine</h3>
+            <h3 className="font-display font-black text-xs uppercase tracking-widest text-[#efb35f]">Analysis Engine</h3>
             <p className="font-mono text-[10px] text-outline-variant pt-1 uppercase">Select detection model</p>
           </div>
           <div className="flex bg-surface-container-high rounded-lg p-1 border border-outline-variant/30 gap-1">
             <button
               type="button"
               onClick={() => setAnalysisEngine("hybrid")}
-              className={`text-[10px] uppercase font-bold tracking-wider px-3 py-1.5 rounded-md transition-all flex items-center gap-1 ${analysisEngine === "hybrid" ? "bg-gradient-to-r from-indigo-500 to-primary-fixed-dim text-background shadow-sm" : "text-on-surface-variant hover:text-on-surface"}`}
+              className={`text-[10px] uppercase font-bold tracking-wider px-3 py-1.5 rounded-md transition-all flex items-center gap-1 ${analysisEngine === "hybrid" ? "bg-gradient-to-r from-signal to-primary-fixed-dim text-background shadow-sm" : "text-on-surface-variant hover:text-on-surface"}`}
             >
               <Layers className="w-3 h-3" />
               Hybrid
@@ -428,7 +376,7 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
             <button
               type="button"
               onClick={() => setAnalysisEngine("ml")}
-              className={`text-[10px] uppercase font-bold tracking-wider px-3 py-1.5 rounded-md transition-all ${analysisEngine === "ml" ? "bg-indigo-500 text-background shadow-sm" : "text-on-surface-variant hover:text-on-surface"}`}
+              className={`text-[10px] uppercase font-bold tracking-wider px-3 py-1.5 rounded-md transition-all ${analysisEngine === "ml" ? "bg-signal text-background shadow-sm" : "text-on-surface-variant hover:text-on-surface"}`}
             >
               ML
             </button>
@@ -436,11 +384,11 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
         </div>
 
         {/* Detailed Form or Raw Paste Form */}
-        <div className="glass-panel rounded-3xl p-6 flex flex-col gap-5 relative overflow-hidden">
+        <div id="tour-analyzer-input" className="glass-panel rounded-3xl p-6 flex flex-col gap-5 relative overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary-fixed-dim/55 to-transparent opacity-50" />
 
           <div className="flex items-center justify-between mb-2">
-            <h2 className="font-display font-black text-xs uppercase tracking-widest text-[#7df4ff] flex items-center gap-2">
+            <h2 className="font-display font-black text-xs uppercase tracking-widest text-[#efb35f] flex items-center gap-2">
               <Mail className="w-4 h-4 text-primary-fixed-dim" />
               Source Data Entry
             </h2>
@@ -532,7 +480,7 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
                       {attachments.map((att, idx) => (
                         <div key={idx} className="flex items-center justify-between text-xs font-mono bg-surface-container-low p-2 rounded border border-outline-variant/10">
                           <div className="truncate pr-4 flex items-center gap-1.5 text-on-surface">
-                            <span className="font-bold text-[8px] bg-indigo-500/20 text-indigo-400 px-1.5 py-0.5 rounded uppercase">
+                            <span className="font-bold text-[8px] bg-signal/20 text-signal px-1.5 py-0.5 rounded uppercase">
                               {att.filename.split('.').pop() || 'file'}
                             </span>
                             <span className="truncate max-w-[150px]">{att.filename}</span>
@@ -562,7 +510,7 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
                       };
                       input.click();
                     }}
-                    className="text-[10px] text-indigo-400 font-bold hover:underline self-start flex items-center gap-1 uppercase tracking-wider"
+                    className="text-[10px] text-signal font-bold hover:underline self-start flex items-center gap-1 uppercase tracking-wider"
                   >
                     + Add Mock Attachment File
                   </button>
@@ -630,7 +578,7 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
                         </div>
                         <span className="text-neutral-400 truncate block max-h-12 whitespace-pre-wrap overflow-hidden">{parsedData.body ? parsedData.body.substring(0, 100) + "..." : "N/A"}</span>
                       </div>
-                      <div className="col-span-2 flex items-center gap-2 text-indigo-400">
+                      <div className="col-span-2 flex items-center gap-2 text-signal">
                         <LinkIcon className="w-3 h-3" />
                         <span>{parsedData.urls?.length || 0} Links Detected</span>
                       </div>
@@ -645,6 +593,7 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
 
         {/* Drag & Drop area */}
         <div
+          id="tour-analyzer-ingest"
           onDragEnter={handleDrag}
           onDragOver={handleDrag}
           onDragLeave={handleDrag}
@@ -652,7 +601,7 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
           onClick={() => fileInputRef.current?.click()}
           className={`glass-panel rounded-3xl p-6 border-dashed border-2 transition-all duration-300 flex flex-col items-center justify-center text-center gap-3 cursor-pointer group ${dragActive
             ? "border-primary-fixed-dim bg-primary-container/5 scale-[1.01]"
-            : "bg-surface-container/10 border-neutral-800 hover:border-indigo-500/40 hover:bg-neutral-900/40"
+            : "bg-surface-container/10 border-neutral-800 hover:border-signal/40 hover:bg-neutral-900/40"
             }`}
         >
           <input
@@ -710,9 +659,10 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
 
         {/* Action Button Trigger */}
         <button
+          id="tour-analyzer-run"
           onClick={triggerSearchScan}
           disabled={analyzing}
-          className="w-full bg-primary-fixed-dim hover:bg-primary-fixed text-background py-4 rounded-xl font-display font-black text-xs tracking-widest uppercase shadow-[0_0_20px_rgba(0,219,233,0.25)] hover:shadow-[0_0_30px_rgba(0,219,233,0.45)] transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-98 disabled:opacity-50 disabled:cursor-wait"
+          className="w-full bg-primary-fixed-dim hover:bg-primary-fixed text-background py-4 rounded-xl font-display font-black text-xs tracking-widest uppercase shadow-[0_0_20px_rgba(127,224,193,0.25)] hover:shadow-[0_0_30px_rgba(127,224,193,0.45)] transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-98 disabled:opacity-50 disabled:cursor-wait"
         >
           {analyzing ? (
             <>
@@ -745,7 +695,7 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
       </div>
 
       {/* Results output panel col - Right col */}
-      <div className="xl:col-span-7 flex flex-col gap-6">
+      <div id="tour-analyzer-result" className="xl:col-span-7 flex flex-col gap-6">
         <AnimatePresence mode="wait">
           {!analyzing && !results ? (
             <motion.div
@@ -782,7 +732,7 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
                   transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }}
                   className="absolute inset-4 rounded-full border-t border-r border-primary-fixed-dim"
                 />
-                <Cpu className="w-10 h-10 text-primary-fixed-dim drop-shadow-[0_0_10px_rgba(0,219,233,0.5)]" />
+                <Cpu className="w-10 h-10 text-primary-fixed-dim drop-shadow-[0_0_10px_rgba(127,224,193,0.5)]" />
               </div>
               <div className="max-w-sm space-y-2">
                 <h3 className="font-display font-black text-xs uppercase tracking-widest text-primary-fixed-dim">
@@ -808,7 +758,7 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
                 <div className={`glass-panel rounded-3xl p-6 flex flex-col items-center justify-center relative overflow-hidden ${results!.riskScore >= 70 ? "border border-error/50" : "border border-neutral-800"
                   }`}>
                   <div className="absolute top-4 right-4 p-1">
-                    <ShieldAlert className={`w-5 h-5 ${results!.riskScore >= 70 ? "text-error" : "text-indigo-400"}`} />
+                    <ShieldAlert className={`w-5 h-5 ${results!.riskScore >= 70 ? "text-error" : "text-signal"}`} />
                   </div>
 
                   <h3 className="font-display font-black text-[10px] text-neutral-400 uppercase tracking-widest self-start mb-4">
@@ -824,7 +774,7 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
                         cy="50"
                         r="42"
                         fill="none"
-                        stroke={results!.riskScore >= 70 ? "#ffb4ab" : "#00dbe9"}
+                        stroke={results!.riskScore >= 70 ? "#ff8d88" : "#7fe0c1"}
                         strokeWidth="6"
                         strokeDasharray={263.89}
                         strokeDashoffset={263.89 - (263.89 * results!.riskScore) / 100}
@@ -834,7 +784,7 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
                     </svg>
 
                     <div className="absolute flex flex-col items-center justify-center text-center">
-                      <span className={`font-display text-4xl font-extrabold tracking-tight ${results!.riskScore >= 70 ? "text-error drop-shadow-[0_0_10px_rgba(255,180,171,0.45)]" : "text-primary-fixed-dim drop-shadow-[0_0_10px_rgba(0,219,233,0.4)]"
+                      <span className={`font-display text-4xl font-extrabold tracking-tight ${results!.riskScore >= 70 ? "text-error drop-shadow-[0_0_10px_rgba(255,141,136,0.45)]" : "text-primary-fixed-dim drop-shadow-[0_0_10px_rgba(127,224,193,0.4)]"
                         }`}>
                         {results!.riskScore}
                       </span>
@@ -844,7 +794,7 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
 
                   {/* High Threat Tag Badge */}
                   <div className={`mt-5 px-4 py-1 rounded-full border flex items-center gap-2 ${results!.riskScore >= 70
-                    ? "bg-error-container/20 border-error/30 text-error shadow-[0_0_15px_rgba(255,180,171,0.1)]"
+                    ? "bg-error-container/20 border-error/30 text-error shadow-[0_0_15px_rgba(255,141,136,0.1)]"
                     : results!.riskScore >= 35
                       ? "bg-secondary-container/20 border-secondary/30 text-secondary"
                       : "bg-primary-container/5 border-primary-fixed-dim/20 text-primary-fixed-dim"
@@ -860,16 +810,16 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
 
                 {/* AI Explanation Summary */}
                 <div className="glass-panel rounded-3xl p-6 flex flex-col relative justify-between overflow-hidden">
-                  <div className="absolute top-0 right-0 w-20 h-20 bg-indigo-500/5 blur-2xl rounded-full" />
+                  <div className="absolute top-0 right-0 w-20 h-20 bg-signal/5 blur-2xl rounded-full" />
 
                   <div>
                     <h3 className="font-display font-black text-[10px] text-neutral-400 uppercase tracking-widest flex items-center justify-between gap-2 mb-4">
                       <span className="flex items-center gap-2">
-                        <Sparkles className="w-3.5 h-3.5 text-indigo-400 animate-spin" style={{ animationDuration: '6s' }} />
+                        <Sparkles className="w-3.5 h-3.5 text-signal animate-spin" style={{ animationDuration: '6s' }} />
                         SYNTHETIC INTELLIGENCE SUMMARY
                       </span>
                       {results!.engine && (
-                        <span className={`px-2 py-0.5 rounded font-bold border ${results!.engine === "Gemini AI" ? "bg-primary-container/10 border-primary-fixed-dim text-primary-fixed-dim" : "bg-indigo-500/20 border-indigo-500/50 text-indigo-400"}`}>
+                        <span className={`px-2 py-0.5 rounded font-bold border ${results!.engine === "Gemini AI" ? "bg-primary-container/10 border-primary-fixed-dim text-primary-fixed-dim" : "bg-signal/20 border-signal/50 text-signal"}`}>
                           {results!.engine}
                         </span>
                       )}
@@ -954,16 +904,6 @@ export default function AnalyzerView({ onScanComplete, onRequestOpenSettings, us
                 <HybridResultExtras scan={results} />
               )}
 
-              {/* ML Active Learning Feedback — only shown for ML engine results */}
-              {results && analysisEngine === "ml" && (
-                <MLFeedbackPanel scan={results} />
-              )}
-
-              {/* Universal Feedback Panel */}
-              {results && userId && (
-                <FeedbackPanel scan={results} userId={userId} />
-              )}
-
             </motion.div>
           )}
         </AnimatePresence>
@@ -997,9 +937,9 @@ function HybridResultExtras({ scan }: { scan: import("../types").Scan }) {
     "Delivery Scam": "text-purple-400 border-purple-500/35 bg-purple-500/10 shadow-[0_0_10px_rgba(168,85,247,0.15)]",
     "Lottery Scam": "text-yellow-400 border-yellow-500/35 bg-yellow-500/10 shadow-[0_0_10px_rgba(234,179,8,0.15)]",
     "Invoice Scam": "text-orange-400 border-orange-500/35 bg-orange-500/10 shadow-[0_0_10px_rgba(249,115,22,0.15)]",
-    "Crypto Scam": "text-cyan-400 border-cyan-500/35 bg-cyan-500/10 shadow-[0_0_10px_rgba(6,182,212,0.15)]",
+    "Crypto Scam": "text-mint border-mint/35 bg-mint/10 shadow-[0_0_10px_rgba(127,224,193,0.15)]",
     "Technical Support Scam": "text-red-400 border-red-500/35 bg-red-500/10 shadow-[0_0_10px_rgba(239,68,68,0.15)]",
-    "General Phishing": "text-primary-fixed-dim border-primary-fixed-dim/30 bg-primary-container/10 shadow-[0_0_10px_rgba(0,219,233,0.15)]",
+    "General Phishing": "text-primary-fixed-dim border-primary-fixed-dim/30 bg-primary-container/10 shadow-[0_0_10px_rgba(127,224,193,0.15)]",
   };
   const catClass = catStyles[cat] ?? catStyles["General Phishing"];
 
@@ -1048,15 +988,15 @@ function HybridResultExtras({ scan }: { scan: import("../types").Scan }) {
         {/* Score Breakdown Card */}
         {sb && (
           <div className="glass-panel rounded-3xl p-6 border border-neutral-800 flex flex-col gap-4 relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-indigo-500 to-transparent" />
+            <div className="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-signal to-transparent" />
             <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-neutral-400 flex items-center gap-2">
-              <Layers className="w-4 h-4 text-indigo-400" /> Score Weights breakdown
+              <Layers className="w-4 h-4 text-signal" /> Score Weights breakdown
             </h3>
             <div className="space-y-3 flex-1 justify-center flex flex-col">
               {[
                 { label: "Rule Heuristics", score: sb.rule, weight: sb.weights.rule, color: "bg-amber-500", glow: "shadow-[0_0_10px_rgba(245,158,11,0.5)]" },
-                { label: "ML Classification", score: sb.ml, weight: sb.weights.ml, color: "bg-indigo-500", glow: "shadow-[0_0_10px_rgba(99,102,241,0.5)]" },
-                { label: "Gemini AI Core", score: sb.ai ?? 0, weight: sb.weights.ai, color: "bg-primary-fixed-dim", na: sb.ai === null, glow: "shadow-[0_0_10px_rgba(0,219,233,0.5)]" },
+                { label: "ML Classification", score: sb.ml, weight: sb.weights.ml, color: "bg-signal", glow: "shadow-[0_0_10px_rgba(239,179,95,0.5)]" },
+                { label: "Gemini AI Core", score: sb.ai ?? 0, weight: sb.weights.ai, color: "bg-primary-fixed-dim", na: sb.ai === null, glow: "shadow-[0_0_10px_rgba(127,224,193,0.5)]" },
               ].map(({ label, score, weight, color, na, glow }) => (
                 <div key={label}>
                   <div className="flex justify-between text-[11px] font-mono mb-1.5">
@@ -1079,9 +1019,9 @@ function HybridResultExtras({ scan }: { scan: import("../types").Scan }) {
       {/* Row 2: AI vs ML Comparison Matrix */}
       {(mlResult || aiResult) && (
         <div className="glass-panel rounded-3xl p-6 border border-neutral-800 flex flex-col gap-4 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 blur-3xl rounded-full" />
+          <div className="absolute top-0 right-0 w-24 h-24 bg-signal/5 blur-3xl rounded-full" />
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-outline-variant/15 pb-3">
-            <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-[#7df4ff] flex items-center gap-2">
+            <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-[#efb35f] flex items-center gap-2">
               <Cpu className="w-4 h-4 text-primary-fixed-dim" />
               AI vs ML Engine Duel Matrix
             </h3>
@@ -1155,7 +1095,7 @@ function HybridResultExtras({ scan }: { scan: import("../types").Scan }) {
       {/* Row 3: Email Intelligence Inspector */}
       {Object.keys(intel).length > 0 && (
         <div className="glass-panel rounded-3xl p-6 border border-neutral-800 flex flex-col gap-4 relative overflow-hidden">
-          <h3 className="font-display font-black text-xs uppercase tracking-widest text-[#7df4ff] flex items-center gap-2">
+          <h3 className="font-display font-black text-xs uppercase tracking-widest text-[#efb35f] flex items-center gap-2">
             <Mail className="w-4 h-4 text-primary-fixed-dim" />
             Advanced Email Intelligence Inspector
           </h3>
@@ -1176,7 +1116,7 @@ function HybridResultExtras({ scan }: { scan: import("../types").Scan }) {
                 <span className={`text-xs font-mono font-bold truncate block ${highlight
                   ? "text-rose-400"
                   : isCode
-                    ? "text-indigo-400"
+                    ? "text-signal"
                     : "text-on-surface"
                   }`}>
                   {value}
@@ -1208,7 +1148,7 @@ function HybridResultExtras({ scan }: { scan: import("../types").Scan }) {
       {/* Row 4: URL Intelligence details */}
       {urls.length > 0 && (
         <div className="glass-panel rounded-3xl p-6 border border-neutral-800 flex flex-col gap-4 relative overflow-hidden">
-          <h3 className="font-display font-black text-xs uppercase tracking-widest text-[#7df4ff] flex items-center gap-2">
+          <h3 className="font-display font-black text-xs uppercase tracking-widest text-[#efb35f] flex items-center gap-2">
             <Globe className="w-4 h-4 text-primary-fixed-dim" />
             Embedded URL Intelligence Matrix
           </h3>
@@ -1231,7 +1171,7 @@ function HybridResultExtras({ scan }: { scan: import("../types").Scan }) {
 
                   return (
                     <tr key={idx} className="hover:bg-surface-container-low/40 transition-colors">
-                      <td className="py-3 pr-2 font-mono text-[10px] text-indigo-400 max-w-[150px] truncate" title={u.url}>
+                      <td className="py-3 pr-2 font-mono text-[10px] text-signal max-w-[150px] truncate" title={u.url}>
                         {u.url}
                       </td>
                       <td className="py-3 px-2 text-on-surface truncate max-w-[120px]">{u.domain || "N/A"}</td>
@@ -1265,7 +1205,7 @@ function HybridResultExtras({ scan }: { scan: import("../types").Scan }) {
       {/* Row 5: Attachment Security Inspector */}
       {attachments.length > 0 && (
         <div className="glass-panel rounded-3xl p-6 border border-neutral-800 flex flex-col gap-4 relative overflow-hidden">
-          <h3 className="font-display font-black text-xs uppercase tracking-widest text-[#7df4ff] flex items-center gap-2">
+          <h3 className="font-display font-black text-xs uppercase tracking-widest text-[#efb35f] flex items-center gap-2">
             <FileText className="w-4 h-4 text-primary-fixed-dim" />
             Payload Attachment Security Inspector
           </h3>
@@ -1294,7 +1234,7 @@ function HybridResultExtras({ scan }: { scan: import("../types").Scan }) {
               return (
                 <div key={idx} className="bg-surface-container-lowest/30 border border-outline-variant/10 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-indigo-500/10 border border-indigo-500/35 text-indigo-400 rounded-xl flex items-center justify-center font-display font-black text-xs uppercase tracking-wider shrink-0">
+                    <div className="w-10 h-10 bg-signal/10 border border-signal/35 text-signal rounded-xl flex items-center justify-center font-display font-black text-xs uppercase tracking-wider shrink-0">
                       {ext}
                     </div>
                     <div className="min-w-0">
@@ -1315,7 +1255,7 @@ function HybridResultExtras({ scan }: { scan: import("../types").Scan }) {
       {/* Recommendations */}
       {recs.length > 0 && (
         <div className="glass-panel rounded-3xl p-6 border border-neutral-800 flex flex-col gap-4">
-          <h3 className="font-display font-black text-xs uppercase tracking-widest text-[#7df4ff] flex items-center gap-2">
+          <h3 className="font-display font-black text-xs uppercase tracking-widest text-[#efb35f] flex items-center gap-2">
             <Shield className="w-4 h-4 text-emerald-400" /> Actionable Mitigation Recommendations
           </h3>
           <div className="flex flex-col gap-3">

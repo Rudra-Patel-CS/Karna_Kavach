@@ -1,0 +1,139 @@
+%%{init: {'theme': 'base', 'themeVariables': { 'fontFamily': 'Segoe UI, Inter, sans-serif', 'primaryColor': '#EFF6FF', 'primaryBorderColor': '#2563EB', 'primaryTextColor': '#1E3A8A', 'lineColor': '#475569'}}}%%
+flowchart TB
+
+    subgraph L1["Layer 1: User Interface / Presentation Layer (React 19 + TypeScript)"]
+        User["Security Analyst / End User"]
+        AuthView["AuthView.tsx<br/>(Firebase Auth / OAuth / Offline Guest)"]
+        DashboardView["DashboardView.tsx<br/>(Threat Metrics, Gauge, Quick Trigger)"]
+        AnalyzerView["AnalyzerView.tsx<br/>(Form / EML Parser Input, Mode Selector)"]
+        IntelligenceView["IntelligenceView.tsx<br/>(Forensic Drilldown, Radar, PDF Export)"]
+        HistoryView["HistoryView.tsx<br/>(Audit Log, Search, Re-Analyze)"]
+        SettingsView["SettingsView.tsx<br/>(Sensitivity, Model Config, MLCenter)"]
+        FeedbackPanels["Feedback Panels<br/>(FeedbackPanel & MLFeedbackPanel)"]
+        
+        User --> AnalyzerView
+        User --> DashboardView
+        User --> HistoryView
+        User --> IntelligenceView
+        User --> SettingsView
+        User --> AuthView
+    end
+
+    subgraph L2["Layer 2: Application Backend / API Layer (Node.js 20 + Express 4.21)"]
+        ExpressServer["Express Server (server.ts, Port 3000)"]
+        ParseEmailAPI["POST /api/parse_email<br/>(RFC822/MIME Parser)"]
+        AnalyzeUrlAPI["POST /api/analyze-url<br/>(Link Threat Checker)"]
+        MLAnalyzeAPI["POST /api/ml-analyze<br/>(ML Prediction Dispatcher)"]
+        AnalyzeAIAPI["POST /api/analyze<br/>(Gemini Flash + Heuristic Pre-scan)"]
+        HybridAnalyzeAPI["POST /api/hybrid-analyze<br/>(Tri-Engine Fusion Coordinator)"]
+        MLFeedbackAPI["POST /api/ml-feedback<br/>(Feedback Ingestion)"]
+        RetrainAPI["POST /api/retrain-pipeline<br/>(SSE Streaming Retrain)"]
+        GeminiClient["Resilient Gemini Client Module<br/>(Exponential Backoff + Model Cascade)"]
+        
+        ExpressServer --> ParseEmailAPI
+        ExpressServer --> AnalyzeUrlAPI
+        ExpressServer --> MLAnalyzeAPI
+        ExpressServer --> AnalyzeAIAPI
+        ExpressServer --> HybridAnalyzeAPI
+        ExpressServer --> MLFeedbackAPI
+        ExpressServer --> RetrainAPI
+        AnalyzeAIAPI --> GeminiClient
+        HybridAnalyzeAPI --> GeminiClient
+    end
+
+    subgraph L3["Layer 3: Phishing Detection & Analysis Layer"]
+        subgraph ModeML["Mode A: Machine Learning Pipeline"]
+            PredictCli["predict_cli.py"]
+            TextCleaner["text_cleaner.py<br/>(Normalization)"]
+            Extractor["extractor.py<br/>(Synthetic Signal Tokens)"]
+            TFIDF["tfidf_vectorizer.pkl<br/>(1-3 n-grams, 8000 features)"]
+            PhishingModel["phishing_model.pkl<br/>(Logistic Regression, C=0.8)"]
+            Calibration["Decision Calibration<br/>(Threshold=0.60, Trusted Cap)"]
+            
+            PredictCli --> TextCleaner --> Extractor --> TFIDF --> PhishingModel --> Calibration
+        end
+
+        subgraph ModeAI["Mode B: Cloud AI Engine"]
+            GeminiAPI["Google Gemini 2.5 Flash<br/>(Cascade: 2.0-flash → 1.5-flash)"]
+            CognitiveSim["Cognitive Simulation Fallback<br/>(Linguistic Urgency & Brand Mimicry)"]
+        end
+
+        subgraph ModeHybrid["Mode C: Deterministic Rule Engine & Fusion"]
+            RuleEngine["rule_engine.py<br/>(16+ Security Rules)"]
+            HybridScore["Score Fusion Algorithm:<br/>With AI: 0.25R + 0.35M + 0.40A<br/>Fallback: 0.40R + 0.60M"]
+            RiskClassifier["Risk Classification:<br/>High: ≥70 | Med: 35-69 | Low: <35"]
+            
+            RuleEngine --> HybridScore --> RiskClassifier
+        end
+
+        subgraph SubsystemURL["Subsystem D: Link & URL Analyzer"]
+            UrlAnalyzer["url_analyzer.py<br/>(8 Deterministic Heuristic Checks:<br/>IP Host, Shorteners, Obfuscation, Length)"]
+        end
+    end
+
+    subgraph L4["Layer 4: Data & Persistence Layer"]
+        subgraph CloudFirestore["Google Cloud Firestore"]
+            FS_Users["users/{uid}"]
+            FS_Scans["scans/{scanId}"]
+            FS_Feedback["feedback/{id}"]
+            FS_MLModels["ml_models/{docId}"]
+            FS_Settings["settings/{uid}"]
+        end
+        FirebaseAuth["Firebase Authentication<br/>(Email/Password, Google, GitHub)"]
+        subgraph LocalStorage["Server Local Storage"]
+            CSV_Feedback["feedback_dataset.csv"]
+            CSV_Base["dataset.csv"]
+            JSON_Metrics["models/metrics.json"]
+        end
+        ClientStorage["Browser LocalStorage Fallback<br/>(karnakavach_scans_${uid}, etc.)"]
+    end
+
+    subgraph L5["Layer 5: Continuous Learning & Retraining Lifecycle"]
+        DatasetBuilder["dataset_builder.py<br/>(Merge, Sanitize, Deduplicate)"]
+        RetrainPipeline["retrain.py<br/>(Stratified Split, Backup, Fit, Evaluate)"]
+        MetricsEvaluation["Model Evaluation<br/>(Acc: 100%, F1: 1.0, ROC-AUC: 1.0)"]
+        ArtifactDeployment["Artifact Promotion<br/>(Overwrite active .pkl files)"]
+        
+        DatasetBuilder --> RetrainPipeline --> MetricsEvaluation --> ArtifactDeployment
+    end
+
+    subgraph L6["Layer 6: Deployment & Infrastructure"]
+        DockerContainer["Unified Docker Container<br/>(node:20-bookworm-slim + Python 3.11)"]
+        RenderCloud["Render Web Service<br/>(Docker Runtime, Port 3000, Oregon)"]
+        ExternalCloud["External Cloud Services<br/>(Gemini API, Firebase Auth & Firestore)"]
+        
+        DockerContainer --> RenderCloud
+        DockerContainer -.-> ExternalCloud
+    end
+
+    %% Key Inter-Layer Connections
+    AnalyzerView -->|"HTTP POST /api/analyze"| AnalyzeAIAPI
+    AnalyzerView -->|"HTTP POST /api/ml-analyze"| MLAnalyzeAPI
+    AnalyzerView -->|"HTTP POST /api/hybrid-analyze"| HybridAnalyzeAPI
+    AnalyzerView -->|"HTTP POST /api/parse_email"| ParseEmailAPI
+    
+    MLAnalyzeAPI --> PredictCli
+    AnalyzeAIAPI --> GeminiAPI
+    AnalyzeAIAPI -.->|No Key| CognitiveSim
+    HybridAnalyzeAPI --> RuleEngine
+    HybridAnalyzeAPI --> PredictCli
+    HybridAnalyzeAPI --> GeminiAPI
+    
+    FeedbackPanels -->|"POST /api/ml-feedback"| MLFeedbackAPI
+    FeedbackPanels -->|"saveFeedback()"| FS_Feedback
+    FeedbackPanels -.->|Offline| ClientStorage
+    
+    MLFeedbackAPI --> CSV_Feedback
+    CSV_Feedback --> DatasetBuilder
+    CSV_Base --> DatasetBuilder
+    ArtifactDeployment --> PhishingModel
+    ArtifactDeployment --> TFIDF
+    
+    AnalyzerView -->|"saveScanToFirestore()"| FS_Scans
+    AnalyzerView -.->|Offline| ClientStorage
+    AuthView --> FirebaseAuth
+    AuthView -.->|Offline| ClientStorage
+    
+    UrlAnalyzer -.-> AnalyzeAIAPI
+    UrlAnalyzer -.-> PredictCli
+    UrlAnalyzer -.-> AnalyzeUrlAPI

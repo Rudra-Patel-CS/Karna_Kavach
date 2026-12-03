@@ -120,7 +120,7 @@ def hybrid_analyze(sender: str, subject: str, body: str, reply_to: str = "", att
         "body_risk":           body_risk,
     }
 
-    return {
+    result = {
         # ML results
         "ml_verdict":          ml_result["prediction"],
         "ml_confidence":       round(ml_result["confidence_score"] * 100),
@@ -139,6 +139,22 @@ def hybrid_analyze(sender: str, subject: str, body: str, reply_to: str = "", att
         "email_intel":         email_intel,
     }
 
+    # Continuous learning: record the prediction with its rule-engine
+    # agreement flag. Disabled automatically on read-only deployments.
+    try:
+        from auto_learning import record_prediction
+        record_prediction(
+            sender, subject, body,
+            ml_result["prediction"],
+            ml_result["confidence_score"],
+            source="hybrid_analyze",
+            rule_score=rule_score,
+        )
+    except Exception:
+        pass
+
+    return result
+
 
 if __name__ == "__main__":
     if hasattr(sys.stdin, 'reconfigure'):
@@ -149,7 +165,7 @@ if __name__ == "__main__":
         sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
     try:
-        raw = sys.stdin.read()
+        raw = sys.stdin.read().lstrip("\ufeff")
         if not raw.strip():
             print(json.dumps({"error": "No input provided"}))
             sys.exit(1)

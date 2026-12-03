@@ -209,8 +209,8 @@ export default function DatasetManager() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-on-surface-variant gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-[#00dbe9]" />
-        <span className="text-sm font-mono tracking-widest text-[#7df4ff] uppercase">Initializing Dataset Compiler...</span>
+        <Loader2 className="w-8 h-8 animate-spin text-[#7fe0c1]" />
+        <span className="text-sm font-mono tracking-widest text-[#efb35f] uppercase">Initializing Dataset Compiler...</span>
       </div>
     );
   }
@@ -236,10 +236,10 @@ export default function DatasetManager() {
   return (
     <div className="space-y-8 font-sans">
       {/* ── Top Header Controls ── */}
-      <div className="flex flex-wrap justify-between items-center gap-4 border-b border-outline-variant/10 pb-4">
+      <div id="tour-dataset-header" className="flex flex-wrap justify-between items-center gap-4 border-b border-outline-variant/10 pb-4">
         <div>
-          <h2 className="font-display font-black text-xs uppercase tracking-widest text-[#7df4ff] flex items-center gap-2">
-            <Database className="w-4 h-4 text-[#00dbe9]" /> ML Dataset Compiler & Sanitizer
+          <h2 className="font-display font-black text-xs uppercase tracking-widest text-[#efb35f] flex items-center gap-2">
+            <Database className="w-4 h-4 text-[#7fe0c1]" /> ML Dataset Compiler & Sanitizer
           </h2>
           <p className="text-on-surface-variant text-[11px] mt-0.5">
             Compile raw user feedback logs. Run verification protocols, discard duplicates, and structure ready-to-train datasets.
@@ -248,7 +248,7 @@ export default function DatasetManager() {
         <div className="flex items-center gap-3">
           <button
             onClick={loadData}
-            className="p-2 border border-outline-variant/20 hover:border-[#00dbe9]/40 rounded-xl bg-surface-container-low hover:text-[#00dbe9] text-on-surface-variant transition-all"
+            className="p-2 border border-outline-variant/20 hover:border-[#7fe0c1]/40 rounded-xl bg-surface-container-low hover:text-[#7fe0c1] text-on-surface-variant transition-all"
             title="Refresh database records"
           >
             <RefreshCw className="w-4 h-4" />
@@ -256,7 +256,7 @@ export default function DatasetManager() {
           <button
             onClick={handleExport}
             disabled={cleanRecords.length === 0}
-            className="flex items-center gap-2 px-5 py-2.5 text-[10px] uppercase font-bold tracking-wider text-background rounded-lg bg-[#00dbe9] hover:bg-[#00c5d2] disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-display"
+            className="flex items-center gap-2 px-5 py-2.5 text-[10px] uppercase font-bold tracking-wider text-background rounded-lg bg-[#7fe0c1] hover:bg-[#ffd59a] disabled:opacity-40 disabled:cursor-not-allowed transition-colors font-display"
           >
             <Download className="w-4 h-4" /> Export Dataset (CSV)
           </button>
@@ -272,7 +272,7 @@ export default function DatasetManager() {
             { label: "Invalid Records", value: stats.invalidRecords, color: stats.invalidRecords > 0 ? "text-rose-400" : "text-outline-variant", icon: XCircle },
             { label: "Duplicates Removed", value: stats.duplicatesRemoved, color: stats.duplicatesRemoved > 0 ? "text-amber-400" : "text-outline-variant", icon: Copy },
             { label: "Unique Senders", value: stats.uniqueEmails, color: "text-sky-400", icon: Mail },
-            { label: "Latest Record", value: latestDateFormatted, color: "text-indigo-400", icon: Calendar, fullWidth: true },
+            { label: "Latest Record", value: latestDateFormatted, color: "text-signal", icon: Calendar, fullWidth: true },
           ].map((item, idx) => {
             const Icon = item.icon;
             return (
@@ -303,8 +303,8 @@ export default function DatasetManager() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Class Distribution & Dataset Balance warning */}
           <div className="glass-panel p-6 rounded-3xl border border-outline-variant/15 flex flex-col gap-4">
-            <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-[#7df4ff] flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-[#00dbe9]" /> Dataset Quality & Balance
+            <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-[#efb35f] flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-[#7fe0c1]" /> Dataset Quality & Balance
             </h3>
             
             <div className="space-y-4">
@@ -377,12 +377,12 @@ export default function DatasetManager() {
             <div className="space-y-4 my-auto py-2">
               <div className="space-y-2">
                 <div className="flex justify-between text-xs font-mono">
-                  <span className="flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 text-[#00dbe9]" /> Gemini AI</span>
+                  <span className="flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 text-[#7fe0c1]" /> Gemini AI</span>
                   <span className="font-bold">{stats.aiFeedbackCount} samples</span>
                 </div>
                 <div className="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-[#00dbe9]"
+                    className="h-full bg-[#7fe0c1]"
                     style={{
                       width: `${
                         cleanRecords.length > 0 ? (stats.aiFeedbackCount / cleanRecords.length) * 100 : 0
@@ -394,12 +394,12 @@ export default function DatasetManager() {
 
               <div className="space-y-2">
                 <div className="flex justify-between text-xs font-mono">
-                  <span className="flex items-center gap-1.5"><Cpu className="w-3.5 h-3.5 text-indigo-400" /> Machine Learning</span>
+                  <span className="flex items-center gap-1.5"><Cpu className="w-3.5 h-3.5 text-signal" /> Machine Learning</span>
                   <span className="font-bold">{stats.mlFeedbackCount} samples</span>
                 </div>
                 <div className="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-indigo-500"
+                    className="h-full bg-signal"
                     style={{
                       width: `${
                         cleanRecords.length > 0 ? (stats.mlFeedbackCount / cleanRecords.length) * 100 : 0
@@ -425,8 +425,8 @@ export default function DatasetManager() {
         {/* Table Title and Actions */}
         <div className="p-6 border-b border-outline-variant/10 bg-surface-container-low/40 space-y-4">
           <div className="flex justify-between items-center">
-            <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-[#7df4ff] flex items-center gap-2">
-              <Inbox className="w-4 h-4 text-[#00dbe9]" /> Sanitized Dataset Preview ({filteredAndSortedRecords.length} records matching)
+            <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-[#efb35f] flex items-center gap-2">
+              <Inbox className="w-4 h-4 text-[#7fe0c1]" /> Sanitized Dataset Preview ({filteredAndSortedRecords.length} records matching)
             </h3>
             <span className="text-[10px] font-mono text-outline-variant">
               Page {currentPage} of {totalPages}
@@ -446,7 +446,7 @@ export default function DatasetManager() {
                   setSearchTerm(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full bg-surface-container-lowest border border-outline-variant/20 focus:border-[#00dbe9]/50 focus:outline-none rounded-xl pl-10 pr-4 py-2 text-xs font-mono text-on-surface"
+                className="w-full bg-surface-container-lowest border border-outline-variant/20 focus:border-[#7fe0c1]/50 focus:outline-none rounded-xl pl-10 pr-4 py-2 text-xs font-mono text-on-surface"
               />
             </div>
 
@@ -598,8 +598,8 @@ export default function DatasetManager() {
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-sans font-bold border ${
                               r.engine === "Gemini AI"
-                                ? "bg-[#00dbe9]/5 border-[#00dbe9]/20 text-[#00dbe9]"
-                                : "bg-indigo-500/5 border-indigo-500/20 text-indigo-400"
+                                ? "bg-[#7fe0c1]/5 border-[#7fe0c1]/20 text-[#7fe0c1]"
+                                : "bg-signal/5 border-signal/20 text-signal"
                             }`}
                           >
                             {r.engine}

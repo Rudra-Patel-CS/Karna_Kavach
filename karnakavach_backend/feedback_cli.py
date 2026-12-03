@@ -10,7 +10,7 @@ import re
 import hashlib
 from datetime import datetime, timezone
 
-BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+BACKEND_DIR = (os.environ.get("KARNA_DATA_DIR") or os.path.dirname(os.path.abspath(__file__)))
 FEEDBACK_PATH = os.path.join(BACKEND_DIR, "feedback_dataset.csv")
 
 FIELDNAMES = [
@@ -102,7 +102,16 @@ def save_feedback(data: dict) -> dict:
             writer.writeheader()
         writer.writerow(row)
 
-    return {"success": True, "id": entry_id}
+    # Admin feedback is the strongest learning signal: trigger the trainer
+    # automatically (debounced by the learning engine's cooldown/lock).
+    retrain_started = False
+    try:
+        from auto_learning import maybe_retrain_on_feedback
+        retrain_started = bool(maybe_retrain_on_feedback().get("started"))
+    except Exception:
+        pass
+
+    return {"success": True, "id": entry_id, "retrain_started": retrain_started}
 
 
 if __name__ == "__main__":
@@ -114,7 +123,7 @@ if __name__ == "__main__":
         sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
     try:
-        raw = sys.stdin.read()
+        raw = sys.stdin.read().lstrip("\ufeff")
         if not raw.strip():
             print(json.dumps({"success": False, "error": "No input provided"}))
             sys.exit(1)

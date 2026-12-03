@@ -12,3 +12,13 @@ karnakavach_backend/**/__pycache__
 firebase-applet-config.json
 firebase-blueprint.json
 firestore.indexes.json
+docs
+project-research
+assets
+*.log
+karnakavach_backend/feedback_dataset.csv
+karnakavach_backend/merged_dataset.csv
+karnakavach_backend/dataset_stats.json
+karnakavach_backend/ml_settings.json
+karnakavach_ml_settings.json
+karnakavach_backend/models/*.pkl

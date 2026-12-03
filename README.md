@@ -142,14 +142,65 @@ Example:
 VITE_FIREBASE_API_KEY=YOUR_API_KEY
 VITE_FIREBASE_AUTH_DOMAIN=YOUR_AUTH_DOMAIN
 VITE_FIREBASE_PROJECT_ID=YOUR_PROJECT_ID
-VITE_GEMINI_API_KEY=YOUR_GEMINI_API_KEY
+GEMINI_API_KEY=YOUR_GEMINI_API_KEY
 ```
 
 ## Run Frontend
 
 ```bash
+npm run setup:python
 npm run dev
 ```
+
+Set `NODE_ENV=development` in `.env.local` for local development. `GEMINI_API_KEY`
+is server-only: never prefix it with `VITE_`. Copy all Firebase values from
+`.env.example`, and use `(default)` unless you created a named Firestore database.
+
+## Vercel deployment and persistent training
+
+The Vite frontend alone cannot serve the original Express API. `vercel.json` now
+routes `/api/*` to `api/index.py`, a Python function using the existing parser,
+URL rules and ML engine. The first ML request initializes a model from the bundled
+dataset when no model artifacts are present. No pickle files need to be committed.
+Set the Firebase variables and `GEMINI_API_KEY` in Vercel, then redeploy.
+
+Vercel supports email parsing, URL analysis, ML inference, Gemini image/text
+analysis and hybrid analysis. Firebase handles authentication, scan history,
+settings and user feedback. Backend failures are shown as errors rather than
+invented successful scans. Hybrid scans explicitly identify when AI is unavailable.
+
+Shared model retraining requires persistent storage. The included `render.yaml`
+prepares a Docker web service with a **paid Starter plan and a 1 GB disk**; creating
+this service incurs Render charges. No service is created by building this repo.
+
+1. Push these changes to your repository and create a Render Blueprint from it.
+2. Review Render's plan and disk charges before approving the Blueprint.
+3. Fill in its Firebase and Gemini environment variables. Keep `KARNA_DATA_DIR`
+   set to `/var/data/karna`. Startup initializes the dataset and trains a model
+   only if the persisted model files are missing.
+4. Check `https://YOUR-SERVICE.onrender.com/api/status` and `/api/ml-status`.
+5. Set `API_BACKEND_URL=https://YOUR-SERVICE.onrender.com` in Vercel's production
+   environment and redeploy. All API requests then use the persistent service.
+6. Add `karna-kavach.vercel.app` (and the Render hostname if used directly) to
+   Firebase Authentication's authorized domains. Enable Email/Password, Google
+   and GitHub providers as needed; GitHub also requires its OAuth configuration.
+7. Deploy `firestore.rules` and `firestore.indexes.json` to your Firebase project.
+
+The backend training CSV and Firebase user feedback are separate datasets. Export
+Firebase feedback before including it in a supervised training run; feedback saved
+through the persistent backend's ML feedback API is included automatically. The
+auto-retrain setting currently signals when training is recommended; it does not
+run a background scheduler.
+
+To run the full persistent backend locally with Docker:
+
+```bash
+docker build -t karna-kavach .
+docker run --rm -p 3000:3000 --env-file .env.local -e NODE_ENV=production -e KARNA_DATA_DIR=/var/data/karna -v karna-data:/var/data/karna karna-kavach
+```
+
+Validation: `npm run lint`, `npm run build`, and
+`python -m unittest discover -s tests -v`.
 
 ---
 

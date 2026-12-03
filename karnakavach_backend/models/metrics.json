@@ -1,23 +1,23 @@
 {
   "current": {
-    "version": 2,
-    "training_date": "2026-08-01T19:02:24.982247Z",
-    "dataset_size": 138,
-    "n_legitimate": 89,
+    "version": 3,
+    "training_date": "2026-12-02T18:56:52.703770Z",
+    "dataset_size": 139,
+    "n_legitimate": 90,
     "n_phishing": 49,
-    "accuracy": 1.0,
+    "accuracy": 0.8929,
     "precision": 1.0,
-    "recall": 1.0,
-    "f1_score": 1.0,
-    "roc_auc": 1.0,
+    "recall": 0.7,
+    "f1_score": 0.8235,
+    "roc_auc": 0.9944,
     "confusion_matrix": [
       [
         18,
         0
       ],
       [
-        0,
-        10
+        3,
+        7
       ]
     ]
   },
@@ -63,6 +63,28 @@
         [
           0,
           10
+        ]
+      ]
+    },
+    {
+      "version": 3,
+      "training_date": "2026-12-02T18:56:52.703770Z",
+      "dataset_size": 139,
+      "n_legitimate": 90,
+      "n_phishing": 49,
+      "accuracy": 0.8929,
+      "precision": 1.0,
+      "recall": 0.7,
+      "f1_score": 0.8235,
+      "roc_auc": 0.9944,
+      "confusion_matrix": [
+        [
+          18,
+          0
+        ],
+        [
+          3,
+          7
         ]
       ]
     }

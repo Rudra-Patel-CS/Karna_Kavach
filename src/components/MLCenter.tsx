@@ -1,25 +1,33 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Brain, RotateCcw, Download, ChevronDown, ChevronUp, Check,
-  AlertTriangle, Loader2, Activity, Database, BarChart3, Clock,
-  Zap, History, Star, RefreshCw } from "lucide-react";
+import { Brain, RotateCcw, Upload, FileSpreadsheet, X, ChevronDown, ChevronUp, Check,
+  AlertTriangle, Loader2, Activity, BarChart3,
+  History, Star, RefreshCw } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import type { MLStatus, ModelVersion, TrainingJob, FeedbackStats } from "../types";
-import { fetchMLStatus, triggerRetraining, saveAutoRetrainSetting } from "../services/mlService";
+import type { MLStatus, ModelVersion, TrainingJob } from "../types";
+import {
+  fetchMLStatus,
+  triggerRetraining,
+  uploadTrainingDataset,
+  clearUploadedDataset,
+} from "../services/mlService";
 import { getModelVersions, saveModelVersion } from "../services/modelVersionService";
-import { getFeedbackStats } from "../services/feedbackService";
-import { exportFeedbackDataset } from "../services/feedbackExportService";
 
 interface MLCenterProps { userId: string; }
 
 export default function MLCenter({ userId }: MLCenterProps) {
   const [mlStatus, setMlStatus] = useState<MLStatus | null>(null);
   const [versions, setVersions] = useState<ModelVersion[]>([]);
-  const [fbStats, setFbStats] = useState<FeedbackStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [exporting, setExporting] = useState(false);
-  const [exportMsg, setExportMsg] = useState("");
   const [showVersions, setShowVersions] = useState(false);
-  const [autoThreshold, setAutoThreshold] = useState<number | null>(null);
+
+  // Dataset upload state
+  const [uploadedFile, setUploadedFile] = useState<{ name: string; rows: number } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [trainMode, setTrainMode] = useState<"merge" | "replace">("merge");
+  const [dragActive, setDragActive] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [job, setJob] = useState<TrainingJob>({
     status: "idle", startedAt: null, completedAt: null,
     durationMs: null, logs: [], error: null, resultVersion: null,
@@ -28,33 +36,63 @@ export default function MLCenter({ userId }: MLCenterProps) {
 
   const refresh = async () => {
     setLoading(true);
-    const [status, versionList, stats] = await Promise.all([
+    const [status, versionList] = await Promise.all([
       fetchMLStatus(),
       getModelVersions(),
-      getFeedbackStats(userId),
     ]);
     setMlStatus(status);
     setVersions(versionList);
-    setFbStats(stats);
-    setAutoThreshold(status?.auto_retrain_threshold ?? null);
     setLoading(false);
   };
 
   useEffect(() => { refresh(); }, [userId]);
   useEffect(() => { logsRef.current?.scrollIntoView({ behavior: "smooth" }); }, [job.logs]);
 
+  const handleDatasetFile = async (file: File) => {
+    setUploadError(null);
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+      setUploadError("Please select a valid .csv dataset file.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const text = await file.text();
+      const res = await uploadTrainingDataset(file.name, text);
+      if (!res.success) {
+        setUploadError(res.error || "Failed to upload dataset.");
+        setUploadedFile(null);
+      } else {
+        setUploadedFile({ name: res.filename || file.name, rows: res.rows || 0 });
+      }
+    } catch (err: any) {
+      setUploadError(err?.message || "Failed to read CSV file.");
+      setUploadedFile(null);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleClearUpload = async () => {
+    await clearUploadedDataset();
+    setUploadedFile(null);
+    setUploadError(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
   const handleRetrain = async () => {
     const start = Date.now();
     setJob({ status: "running", startedAt: new Date().toISOString(),
-      completedAt: null, durationMs: null, logs: ["[START] Initiating retraining pipeline..."],
+      completedAt: null, durationMs: null,
+      logs: [uploadedFile
+        ? `[START] Initiating retraining with uploaded dataset (${uploadedFile.name}, mode: ${trainMode})...`
+        : "[START] Initiating retraining pipeline..."],
       error: null, resultVersion: null });
 
     await triggerRetraining(
       (msg) => setJob((j) => ({ ...j, logs: [...j.logs, msg] })),
       async (metrics) => {
         const ms = Date.now() - start;
-        const fbCount = fbStats?.total ?? 0;
-        await saveModelVersion(metrics, fbCount);
+        await saveModelVersion(metrics, uploadedFile?.rows ?? 0);
         await refresh();
         setJob((j) => ({
           ...j, status: "completed", completedAt: new Date().toISOString(),
@@ -64,22 +102,9 @@ export default function MLCenter({ userId }: MLCenterProps) {
       (err) => setJob((j) => ({
         ...j, status: "failed", error: err,
         logs: [...j.logs, `[ERROR] ${err}`],
-      }))
+      })),
+      uploadedFile ? { useUploaded: true, mode: trainMode } : undefined
     );
-  };
-
-  const handleExport = async () => {
-    setExporting(true);
-    setExportMsg("");
-    const count = await exportFeedbackDataset(userId);
-    setExporting(false);
-    setExportMsg(count > 0 ? `✅ Exported ${count} records` : "No feedback records found.");
-    setTimeout(() => setExportMsg(""), 4000);
-  };
-
-  const handleThreshold = async (t: number | null) => {
-    setAutoThreshold(t);
-    await saveAutoRetrainSetting(t);
   };
 
   const activeVersion = versions.find((v) => v.active) ?? versions[0] ?? null;
@@ -101,17 +126,22 @@ export default function MLCenter({ userId }: MLCenterProps) {
 
   return (
     <div className="space-y-6">
+      {mlStatus?.persistent_training === false && (
+        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-300">
+          Email and URL scanning are available. Shared model retraining needs the persistent backend to be connected. You can still save and export your feedback through Firebase.
+        </p>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Brain className="w-5 h-5 text-indigo-400" />
+          <Brain className="w-5 h-5 text-signal" />
           <div>
-            <h2 className="font-display font-black text-xs uppercase tracking-widest text-indigo-400">Machine Learning Center</h2>
+            <h2 className="font-display font-black text-xs uppercase tracking-widest text-signal">Machine Learning Center</h2>
             <p className="text-[11px] text-on-surface-variant mt-0.5">Monitor, retrain, and manage your phishing detection model.</p>
           </div>
         </div>
         <button onClick={refresh} disabled={loading}
-          className="p-2 rounded-lg border border-outline-variant/30 hover:border-indigo-500/40 text-outline-variant hover:text-indigo-400 transition-all disabled:opacity-50">
+          className="p-2 rounded-lg border border-outline-variant/30 hover:border-signal/40 text-outline-variant hover:text-signal transition-all disabled:opacity-50">
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
         </button>
       </div>
@@ -128,8 +158,8 @@ export default function MLCenter({ userId }: MLCenterProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
             {/* Model Info Panel */}
-            <div className="glass-panel p-6 rounded-3xl border border-indigo-500/20 flex flex-col gap-4">
-              <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-indigo-400 flex items-center gap-2">
+            <div id="tour-mlcenter-status" className="glass-panel p-6 rounded-3xl border border-signal/20 flex flex-col gap-4">
+              <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-signal flex items-center gap-2">
                 <Activity className="w-4 h-4" /> Model Information
               </h3>
               <div className="space-y-3">
@@ -137,8 +167,6 @@ export default function MLCenter({ userId }: MLCenterProps) {
                   { label: "Active Version",   value: activeVersion?.version ?? mlStatus?.version_label ?? "v1" },
                   { label: "Model Type",        value: activeVersion?.modelType ?? "TF-IDF + Logistic Regression" },
                   { label: "Training Dataset",  value: `${(mlStatus?.dataset_size ?? 0).toLocaleString()} samples` },
-                  { label: "Feedback Dataset",  value: `${(mlStatus?.feedback_size ?? 0).toLocaleString()} samples` },
-                  { label: "Total Feedback",    value: `${(fbStats?.total ?? 0).toLocaleString()} verified` },
                   { label: "Last Retrained",    value: mlStatus?.last_trained
                     ? new Date(mlStatus.last_trained).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
                     : "Never" },
@@ -153,8 +181,8 @@ export default function MLCenter({ userId }: MLCenterProps) {
             </div>
 
             {/* Training Metrics Panel */}
-            <div className="glass-panel p-6 rounded-3xl border border-indigo-500/20 flex flex-col gap-4">
-              <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-indigo-400 flex items-center gap-2">
+            <div className="glass-panel p-6 rounded-3xl border border-signal/20 flex flex-col gap-4">
+              <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-signal flex items-center gap-2">
                 <BarChart3 className="w-4 h-4" /> Training Metrics
               </h3>
               {metricCards.length > 0 ? (
@@ -192,116 +220,148 @@ export default function MLCenter({ userId }: MLCenterProps) {
             </div>
           </div>
 
-          {/* ── Feedback Analytics ── */}
-          {fbStats && (
-            <div className="glass-panel p-6 rounded-3xl border border-indigo-500/20">
-              <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-indigo-400 flex items-center gap-2 mb-4">
-                <Database className="w-4 h-4" /> Feedback Analytics
-              </h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {[
-                  { label: "Total Feedback",       value: fbStats.total,             color: "text-indigo-400" },
-                  { label: "Correct Predictions",  value: fbStats.correct,           color: "text-emerald-400" },
-                  { label: "Incorrect Predictions", value: fbStats.incorrect,         color: "text-rose-400" },
-                  { label: "Estimated Accuracy",   value: `${fbStats.estimatedAccuracy}%`, color: fbStats.estimatedAccuracy >= 80 ? "text-emerald-400" : "text-amber-400" },
-                ].map(({ label, value, color }) => (
-                  <div key={label} className="bg-surface-container-low rounded-xl p-4 border border-outline-variant/15 text-center">
-                    <div className={`font-display font-black text-2xl ${color}`}>{value}</div>
-                    <div className="text-[9px] uppercase tracking-wider text-outline-variant font-bold mt-1">{label}</div>
-                  </div>
-                ))}
-              </div>
-              {fbStats.total > 0 && (
-                <div className="mt-4 space-y-2">
-                  {[
-                    { label: "Correct", count: fbStats.correct,   color: "bg-emerald-500" },
-                    { label: "Incorrect", count: fbStats.incorrect, color: "bg-rose-500" },
-                  ].map(({ label, count, color }) => (
-                    <div key={label}>
-                      <div className="flex justify-between text-[10px] font-mono mb-1">
-                        <span className="text-on-surface-variant">{label}</span>
-                        <span className="text-on-surface font-bold">{fbStats.total > 0 ? Math.round((count / fbStats.total) * 100) : 0}%</span>
-                      </div>
-                      <div className="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
-                        <div className={`h-full ${color} transition-all duration-700`}
-                          style={{ width: fbStats.total > 0 ? `${(count / fbStats.total) * 100}%` : "0%" }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ── Export + Auto-Retrain ── */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-            {/* Export Dataset */}
-            <div className="glass-panel p-6 rounded-3xl border border-indigo-500/20 flex flex-col gap-4">
-              <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-indigo-400 flex items-center gap-2">
-                <Download className="w-4 h-4" /> Export Feedback Dataset
-              </h3>
-              <p className="text-[11px] text-on-surface-variant leading-relaxed">
-                Download all feedback records as a CSV file. Compatible with the Python retraining pipeline — fields include sender, subject, body, predictedLabel, correctLabel, and confidence.
-              </p>
-              <div className="flex flex-col gap-2">
-                <button onClick={handleExport} disabled={exporting || !fbStats?.total}
-                  className="flex items-center justify-center gap-2 py-3 rounded-xl border border-indigo-500/30 text-xs font-bold uppercase tracking-wider text-indigo-400 hover:bg-indigo-500/10 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
-                  {exporting ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating CSV...</> : <><Download className="w-4 h-4" /> Export Feedback Dataset</>}
-                </button>
-                {exportMsg && <p className="text-[11px] text-center text-emerald-400 font-mono">{exportMsg}</p>}
-                <p className="text-[10px] text-outline-variant text-center font-mono">
-                  {fbStats?.total ?? 0} records available
+          {/* ── Upload Training Dataset ── */}
+          <div id="tour-mlcenter-upload" className="glass-panel p-6 rounded-3xl border border-signal/20 flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-signal flex items-center gap-2">
+                  <Upload className="w-4 h-4" /> Upload Training Dataset (CSV)
+                </h3>
+                <p className="text-[11px] text-on-surface-variant mt-1">
+                  Upload a CSV file containing <span className="font-mono text-on-surface">sender, subject, body, label</span> (<span className="font-mono">0/1</span> or <span className="font-mono">Legitimate/Phishing</span>) to train the model on custom data.
                 </p>
               </div>
-            </div>
-
-            {/* Auto Retrain */}
-            <div className="glass-panel p-6 rounded-3xl border border-indigo-500/20 flex flex-col gap-4">
-              <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-indigo-400 flex items-center gap-2">
-                <Zap className="w-4 h-4" /> Auto-Retrain Threshold
-              </h3>
-              <p className="text-[11px] text-on-surface-variant">Trigger retraining automatically when feedback reaches a threshold.</p>
-              <div className="space-y-2">
-                {([null, 50, 100, 500] as (number | null)[]).map((t) => (
-                  <button key={String(t)} type="button" onClick={() => handleThreshold(t)}
-                    className={`w-full py-2.5 px-4 rounded-lg border text-xs font-bold uppercase tracking-wider text-left flex items-center justify-between transition-all ${
-                      autoThreshold === t
-                        ? "border-indigo-500 bg-indigo-500/15 text-indigo-300"
-                        : "border-outline-variant/20 text-on-surface-variant hover:border-indigo-500/30 hover:text-on-surface"
-                    }`}>
-                    <span>{t === null ? "Off (Manual only)" : `Every ${t} feedback samples`}</span>
-                    {autoThreshold === t && <Check className="w-3.5 h-3.5 text-indigo-400" />}
-                  </button>
-                ))}
-              </div>
-              {mlStatus?.should_auto_retrain && (
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-xs text-amber-400">
-                  <Zap className="w-3.5 h-3.5 shrink-0" /> Threshold reached — retrain recommended!
-                </div>
+              {uploadedFile && (
+                <button
+                  type="button"
+                  onClick={handleClearUpload}
+                  className="p-2 rounded-lg border border-outline-variant/30 hover:border-rose-500/40 text-outline-variant hover:text-rose-400 transition-all"
+                  title="Remove uploaded dataset"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               )}
             </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleDatasetFile(file);
+              }}
+            />
+
+            {!uploadedFile ? (
+              <div
+                onClick={() => mlStatus?.persistent_training !== false && fileInputRef.current?.click()}
+                onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+                onDragLeave={() => setDragActive(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragActive(false);
+                  if (mlStatus?.persistent_training === false) return;
+                  const file = e.dataTransfer.files?.[0];
+                  if (file) handleDatasetFile(file);
+                }}
+                className={`border-2 border-dashed rounded-2xl p-6 text-center transition-all cursor-pointer ${
+                  dragActive
+                    ? "border-signal bg-signal/10"
+                    : "border-outline-variant/30 hover:border-signal/50 hover:bg-surface-container-low/50"
+                } ${mlStatus?.persistent_training === false ? "opacity-50 cursor-not-allowed" : ""}`}
+              >
+                {uploading ? (
+                  <div className="flex items-center justify-center gap-2 text-signal text-xs font-bold">
+                    <Loader2 className="w-4 h-4 animate-spin" /> Uploading &amp; validating CSV...
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center gap-2">
+                    <FileSpreadsheet className="w-7 h-7 text-signal/80" />
+                    <p className="text-xs font-bold text-on-surface">
+                      Click to select or drag &amp; drop a <span className="text-signal">.CSV</span> dataset
+                    </p>
+                    <p className="text-[10px] text-outline-variant font-mono">
+                      Required columns: label + body (or subject) • Optional: sender
+                    </p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <FileSpreadsheet className="w-5 h-5 text-emerald-400 shrink-0" />
+                    <div>
+                      <p className="text-xs font-bold text-emerald-300 font-mono">{uploadedFile.name}</p>
+                      <p className="text-[10px] text-emerald-400/80 font-mono">{uploadedFile.rows.toLocaleString()} rows ready for training</p>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">
+                    Ready
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setTrainMode("merge")}
+                    className={`py-2 px-3 rounded-xl border text-[11px] font-bold uppercase tracking-wider text-left flex items-center justify-between transition-all ${
+                      trainMode === "merge"
+                        ? "border-signal bg-signal/15 text-signal"
+                        : "border-outline-variant/25 text-on-surface-variant hover:border-signal/40"
+                    }`}
+                  >
+                    <span>Merge with Base Dataset</span>
+                    {trainMode === "merge" && <Check className="w-3.5 h-3.5 text-signal" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTrainMode("replace")}
+                    className={`py-2 px-3 rounded-xl border text-[11px] font-bold uppercase tracking-wider text-left flex items-center justify-between transition-all ${
+                      trainMode === "replace"
+                        ? "border-signal bg-signal/15 text-signal"
+                        : "border-outline-variant/25 text-on-surface-variant hover:border-signal/40"
+                    }`}
+                  >
+                    <span>Train Only on Uploaded CSV</span>
+                    {trainMode === "replace" && <Check className="w-3.5 h-3.5 text-signal" />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {uploadError && (
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-400">
+                <AlertTriangle className="w-4 h-4 shrink-0" /> {uploadError}
+              </div>
+            )}
           </div>
 
           {/* ── Retrain Model ── */}
-          <div className="glass-panel p-6 rounded-3xl border border-indigo-500/25 flex flex-col gap-5">
-            <div className="flex items-center justify-between">
+          <div id="tour-mlcenter-retrain" className="glass-panel p-6 rounded-3xl border border-signal/25 flex flex-col gap-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-indigo-400 flex items-center gap-2">
+                <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-signal flex items-center gap-2">
                   <RotateCcw className="w-4 h-4" /> Retrain Model
                 </h3>
                 <p className="text-[11px] text-on-surface-variant mt-1">
-                  Merges original dataset + feedback, removes duplicates, balances classes, trains a new versioned model, and saves metrics to Firestore.
+                  {uploadedFile
+                    ? trainMode === "replace"
+                      ? `Trains a fresh TF-IDF + Logistic Regression model exclusively on "${uploadedFile.name}" and updates active artifacts.`
+                      : `Merges "${uploadedFile.name}" with the base dataset, removes duplicates, balances classes, and trains a new versioned model.`
+                    : "Trains a new versioned TF-IDF + Logistic Regression model on the current dataset and saves metrics to Firestore."}
                 </p>
               </div>
-              <button onClick={handleRetrain} disabled={job.status === "running"} type="button"
+              <button onClick={handleRetrain} disabled={job.status === "running" || mlStatus?.persistent_training === false} type="button"
                 className={`flex items-center gap-2 px-5 py-3 rounded-xl font-display font-black text-xs tracking-widest uppercase transition-all shrink-0 ${
-                  job.status === "running"  ? "bg-indigo-500/20 border border-indigo-500/30 text-indigo-400 cursor-wait"
+                  job.status === "running"  ? "bg-signal/20 border border-signal/30 text-signal cursor-wait"
                   : job.status === "completed" ? "bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25"
                   : job.status === "failed"    ? "bg-rose-500/15 border border-rose-500/30 text-rose-400 hover:bg-rose-500/25"
-                  : "bg-indigo-500 hover:bg-indigo-400 text-white shadow-[0_0_15px_rgba(99,102,241,0.3)]"
+                  : "bg-signal hover:bg-signal text-white shadow-[0_0_15px_rgba(239,179,95,0.3)]"
                 }`}>
-                {job.status === "running"   ? <><span className="w-4 h-4 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" /> Training...</>
+                {job.status === "running"   ? <><span className="w-4 h-4 border-2 border-signal border-t-transparent rounded-full animate-spin" /> Training...</>
                  : job.status === "completed" ? <><Check className="w-4 h-4" /> Done!</>
                  : job.status === "failed"    ? <><AlertTriangle className="w-4 h-4" /> Retry</>
                  : <><RotateCcw className="w-4 h-4" /> Retrain Model</>}
@@ -324,7 +384,7 @@ export default function MLCenter({ userId }: MLCenterProps) {
                   <div key={i} className={`leading-relaxed ${
                     log.includes("[ERROR]") ? "text-rose-400"
                     : log.includes("[DONE]") ? "text-emerald-300 font-bold"
-                    : log.includes("[START]") ? "text-indigo-400"
+                    : log.includes("[START]") ? "text-signal"
                     : "text-emerald-500/80"
                   }`}>{log}</div>
                 ))}
@@ -334,13 +394,13 @@ export default function MLCenter({ userId }: MLCenterProps) {
           </div>
 
           {/* ── Model Version History ── */}
-          <div className="glass-panel p-6 rounded-3xl border border-indigo-500/20 flex flex-col gap-4">
+          <div className="glass-panel p-6 rounded-3xl border border-signal/20 flex flex-col gap-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-indigo-400 flex items-center gap-2">
+              <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-signal flex items-center gap-2">
                 <History className="w-4 h-4" /> Model Version History
               </h3>
               <button onClick={() => setShowVersions((v) => !v)} type="button"
-                className="text-outline-variant hover:text-indigo-400 transition-colors">
+                className="text-outline-variant hover:text-signal transition-colors">
                 {showVersions ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               </button>
             </div>
@@ -351,11 +411,11 @@ export default function MLCenter({ userId }: MLCenterProps) {
               <>
                 {/* Active version summary */}
                 {activeVersion && (
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20">
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-signal/10 border border-signal/20">
                     <div className="flex items-center gap-3">
-                      <Star className="w-4 h-4 text-indigo-400" />
+                      <Star className="w-4 h-4 text-signal" />
                       <div>
-                        <span className="font-mono font-black text-sm text-indigo-400">{activeVersion.version}</span>
+                        <span className="font-mono font-black text-sm text-signal">{activeVersion.version}</span>
                         <span className="text-[10px] text-outline-variant ml-2">Active</span>
                       </div>
                     </div>
@@ -373,10 +433,10 @@ export default function MLCenter({ userId }: MLCenterProps) {
                       {versions.map((v) => (
                         <div key={v.id}
                           className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
-                            v.active ? "bg-indigo-500/5 border-indigo-500/20" : "bg-surface-container-low border-outline-variant/15"
+                            v.active ? "bg-signal/5 border-signal/20" : "bg-surface-container-low border-outline-variant/15"
                           }`}>
                           <div className="flex items-center gap-3">
-                            {v.active && <Star className="w-3.5 h-3.5 text-indigo-400 shrink-0" />}
+                            {v.active && <Star className="w-3.5 h-3.5 text-signal shrink-0" />}
                             <div>
                               <span className="font-mono font-bold text-xs text-on-surface">{v.version}</span>
                               <p className="text-[9px] text-outline-variant mt-0.5">

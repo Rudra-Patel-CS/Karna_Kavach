@@ -20,6 +20,34 @@ export async function fetchMLStatus(): Promise<MLStatus | null> {
   }
 }
 
+/** Upload a custom CSV dataset for training */
+export async function uploadTrainingDataset(
+  filename: string,
+  csvContent: string
+): Promise<{ success: boolean; filename?: string; rows?: number; error?: string }> {
+  try {
+    const res = await fetch("/api/ml-upload-dataset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ filename, csvContent }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { success: false, error: data.error || `Upload failed (${res.status}).` };
+    }
+    return data;
+  } catch (err: any) {
+    return { success: false, error: err?.message ?? "Network error while uploading dataset." };
+  }
+}
+
+/** Remove previously uploaded dataset */
+export async function clearUploadedDataset(): Promise<void> {
+  try {
+    await fetch("/api/ml-upload-dataset", { method: "DELETE" });
+  } catch { /* non-critical */ }
+}
+
 /**
  * Trigger model retraining via SSE stream.
  * Returns an EventSource-style async iterator.
@@ -28,10 +56,20 @@ export async function fetchMLStatus(): Promise<MLStatus | null> {
 export async function triggerRetraining(
   onLog: (msg: string) => void,
   onComplete: (metrics: any) => void,
-  onError: (err: string) => void
+  onError: (err: string) => void,
+  options?: { useUploaded?: boolean; mode?: "merge" | "replace" }
 ): Promise<void> {
   try {
-    const res = await fetch("/api/ml-retrain", { method: "POST" });
+    const res = await fetch("/api/ml-retrain", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(options ?? {}),
+    });
+
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({}));
+      throw new Error(error.error || `Retraining failed (${res.status}).`);
+    }
 
     if (!res.body) {
       onError("No response stream from server.");
@@ -41,12 +79,16 @@ export async function triggerRetraining(
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
 
+    let pending = "";
+    let terminalEvent = false;
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
 
-      const text = decoder.decode(value);
-      const lines = text.split("\n").filter((l) => l.startsWith("data: "));
+      pending += decoder.decode(value, { stream: true });
+      const chunks = pending.split("\n");
+      pending = chunks.pop() || "";
+      const lines = chunks.filter((l) => l.startsWith("data: "));
 
       for (const line of lines) {
         try {
@@ -54,8 +96,10 @@ export async function triggerRetraining(
           if (event.type === "log") {
             onLog(event.message ?? "");
           } else if (event.type === "complete") {
+            terminalEvent = true;
             onComplete(event.metrics ?? {});
           } else if (event.type === "error") {
+            terminalEvent = true;
             onError(event.error ?? "Retraining failed.");
           }
         } catch {
@@ -63,6 +107,7 @@ export async function triggerRetraining(
         }
       }
     }
+    if (!terminalEvent) onError("Training stream ended before completion. Check backend logs.");
   } catch (err: any) {
     onError(err?.message ?? "Network error during retraining.");
   }

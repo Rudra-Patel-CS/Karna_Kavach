@@ -9,6 +9,7 @@ import json
 import re
 import hashlib
 import shutil
+import argparse
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -21,19 +22,35 @@ from sklearn.metrics import (
 )
 from models.classifier import get_vectorizer, get_model
 from feature_engineering.extractor import extract_features
+from auto_learning import load_auto_rows, on_retrain_complete, release_lock, MIN_CONFIDENCE
 import joblib
 
-BACKEND_DIR   = os.path.dirname(os.path.abspath(__file__))
+BACKEND_DIR   = (os.environ.get("KARNA_DATA_DIR") or os.path.dirname(os.path.abspath(__file__)))
 MODELS_DIR    = os.path.join(BACKEND_DIR, "models")
 DATASET_PATH  = os.path.join(BACKEND_DIR, "dataset.csv")
 FEEDBACK_PATH = os.path.join(BACKEND_DIR, "feedback_dataset.csv")
 METRICS_PATH  = os.path.join(MODELS_DIR, "metrics.json")
 VERSION_PATH  = os.path.join(MODELS_DIR, "version.json")
 
+# Automatic (self-labelled) samples are capped relative to supervised data so
+# the model keeps learning without drifting away from verified examples.
+AUTO_SAMPLE_RATIO = float(os.environ.get("KARNA_AUTO_SAMPLE_RATIO", "0.30"))
+
 
 def log(msg: str):
     """Stream a progress line to stdout immediately."""
     print(msg, flush=True)
+
+
+def _atomic_dump(obj, path: str):
+    """Write a pickle to a temp file, then swap it in atomically.
+
+    Inference may run while we retrain; this prevents a half-written model
+    from ever being loaded.
+    """
+    tmp = f"{path}.{os.getpid()}.tmp"
+    joblib.dump(obj, tmp)
+    os.replace(tmp, path)
 
 
 def get_next_version() -> int:
@@ -47,26 +64,105 @@ def get_next_version() -> int:
     return 1
 
 
-def load_and_merge() -> pd.DataFrame:
+UPLOADED_LABEL_MAP = {
+    "phishing": 1, "spam": 1, "suspicious": 1, "malicious": 1, "1": 1, "true": 1, "yes": 1,
+    "legitimate": 0, "legit": 0, "ham": 0, "safe": 0, "clean": 0, "0": 0, "false": 0, "no": 0,
+}
+
+
+def _load_uploaded_csv(uploaded_path: str) -> pd.DataFrame:
+    """Load and normalize a user-uploaded CSV dataset."""
+    if not os.path.exists(uploaded_path):
+        raise RuntimeError(f"Uploaded dataset not found at {uploaded_path}")
+
+    df_up = pd.read_csv(uploaded_path)
+    if df_up.empty:
+        raise RuntimeError("Uploaded CSV dataset is empty.")
+
+    # Normalize column names case-insensitively
+    col_map = {c.lower().strip(): c for c in df_up.columns}
+
+    sender_col = col_map.get("sender") or col_map.get("from") or col_map.get("email")
+    subject_col = col_map.get("subject") or col_map.get("title")
+    body_col = col_map.get("body") or col_map.get("text") or col_map.get("content") or col_map.get("message")
+    label_col = col_map.get("label") or col_map.get("class") or col_map.get("target") or col_map.get("correct_label") or col_map.get("correctlabel")
+
+    if not label_col:
+        raise RuntimeError("Uploaded CSV must contain a 'label' column (0/1 or Legitimate/Phishing).")
+    if not body_col and not subject_col:
+        raise RuntimeError("Uploaded CSV must contain a 'body' or 'subject' column.")
+
+    norm = pd.DataFrame()
+    norm["sender"] = df_up[sender_col].fillna("").astype(str) if sender_col else ""
+    norm["subject"] = df_up[subject_col].fillna("").astype(str) if subject_col else ""
+    norm["body"] = df_up[body_col].fillna("").astype(str) if body_col else ""
+    norm["label"] = (
+        df_up[label_col]
+        .astype(str)
+        .str.strip()
+        .str.lower()
+        .map(UPLOADED_LABEL_MAP)
+    )
+    norm = norm.dropna(subset=["label"]).copy()
+    norm["label"] = norm["label"].astype(int)
+    norm["source"] = "uploaded"
+    log(f"[DATA] Uploaded dataset: {len(norm)} valid labeled rows")
+    return norm
+
+
+def load_and_merge(uploaded_path: str = None, mode: str = "merge") -> pd.DataFrame:
+    """Merge original dataset, self-labelled predictions, human feedback, and/or uploaded dataset.
+
+    Order matters: deduplication keeps the *last* copy of an email, so uploaded
+    datasets / human feedback override earlier copies.
+    """
     frames = []
+    supervised_rows = 0
 
-    # Load original dataset
-    if os.path.exists(DATASET_PATH):
-        df_orig = pd.read_csv(DATASET_PATH)
-        log(f"[DATA] Original dataset: {len(df_orig)} rows")
-        frames.append(df_orig)
+    if uploaded_path and mode == "replace":
+        df_up = _load_uploaded_csv(uploaded_path)
+        frames.append(df_up)
     else:
-        log("[WARN] Original dataset not found — training only on feedback.")
+        # 1. Original dataset
+        if os.path.exists(DATASET_PATH):
+            df_orig = pd.read_csv(DATASET_PATH)
+            log(f"[DATA] Original dataset: {len(df_orig)} rows")
+            df_orig["source"] = "original"
+            frames.append(df_orig)
+            supervised_rows += len(df_orig)
+        else:
+            log("[WARN] Original dataset not found — training only on feedback/uploaded data.")
 
-    # Load feedback dataset — use correct_label as the ground truth label
-    if os.path.exists(FEEDBACK_PATH):
-        df_fb = pd.read_csv(FEEDBACK_PATH)
-        log(f"[DATA] Feedback dataset: {len(df_fb)} rows")
-        # Map correct_label string → integer
-        df_fb["label"] = df_fb["correct_label"].map({"Phishing": 1, "Legitimate": 0})
-        # Keep only the columns we need
-        df_fb = df_fb[["sender", "subject", "body", "label"]].copy()
-        frames.append(df_fb)
+        # 2. Human feedback (counted for the auto-sample cap)
+        df_fb = pd.DataFrame()
+        if os.path.exists(FEEDBACK_PATH):
+            df_fb = pd.read_csv(FEEDBACK_PATH)
+            log(f"[DATA] Feedback dataset: {len(df_fb)} rows")
+            supervised_rows += len(df_fb)
+
+        # 3. Automatic self-labelled predictions (high confidence only)
+        auto_cap = int(max(10, supervised_rows * AUTO_SAMPLE_RATIO))
+        auto_rows = load_auto_rows(MIN_CONFIDENCE, limit=auto_cap)
+        if auto_rows:
+            log(f"[DATA] Auto-learning samples: {len(auto_rows)} "
+                f"(confidence >= {round(MIN_CONFIDENCE * 100)}%, capped at {auto_cap})")
+            frames.append(pd.DataFrame(auto_rows))
+
+        # 4. Human feedback goes after auto-learning so it wins during deduplication
+        if not df_fb.empty:
+            df_fb = df_fb.copy()
+            for column in ("sender", "subject", "body"):
+                if column not in df_fb.columns:
+                    df_fb[column] = ""
+            df_fb["label"] = df_fb["correct_label"].map({"Phishing": 1, "Legitimate": 0})
+            df_fb["source"] = "human_feedback"
+            df_fb = df_fb[["sender", "subject", "body", "label", "source"]].copy()
+            frames.append(df_fb)
+
+        # 5. User-uploaded dataset (merged last so its labels take precedence)
+        if uploaded_path:
+            df_up = _load_uploaded_csv(uploaded_path)
+            frames.append(df_up)
 
     if not frames:
         raise RuntimeError("No data found. Cannot retrain.")
@@ -78,14 +174,14 @@ def load_and_merge() -> pd.DataFrame:
         merged["sender"] = ""
     merged.fillna("", inplace=True)
 
-    # Deduplicate on (sender, subject, body)
+    # Deduplicate on (sender, subject, body); last copy wins (human feedback).
     before = len(merged)
     merged["_dedup_key"] = (
         merged["sender"].str.lower().str.strip() + "|" +
         merged["subject"].str.lower().str.strip() + "|" +
         merged["body"].str[:200].str.lower().str.strip()
     )
-    merged = merged.drop_duplicates(subset=["_dedup_key"]).drop(columns=["_dedup_key"])
+    merged = merged.drop_duplicates(subset=["_dedup_key"], keep="last").drop(columns=["_dedup_key"])
     after = len(merged)
     if before != after:
         log(f"[DATA] Removed {before - after} duplicate rows → {after} unique samples")
@@ -119,12 +215,12 @@ def balance_classes(df: pd.DataFrame) -> pd.DataFrame:
     return balanced
 
 
-def retrain():
+def retrain(uploaded_path: str = None, mode: str = "merge"):
     version = get_next_version()
     log(f"[START] KarnaKavach model retraining — version v{version}")
 
     # Load & merge data
-    df = load_and_merge()
+    df = load_and_merge(uploaded_path=uploaded_path, mode=mode)
     df = balance_classes(df)
 
     n_legit = int((df["label"] == 0).sum())
@@ -133,6 +229,8 @@ def retrain():
 
     if len(df) < 10:
         raise RuntimeError("Insufficient data for retraining. Need at least 10 samples.")
+    if n_legit == 0 or n_phish == 0:
+        raise RuntimeError("Training set must include both Legitimate (0) and Phishing (1) samples.")
 
     # Feature extraction
     log("[FEATURES] Extracting features...")
@@ -178,17 +276,18 @@ def retrain():
     # Save versioned artifacts
     vec_path   = os.path.join(MODELS_DIR, f"tfidf_vectorizer_v{version}.pkl")
     model_path = os.path.join(MODELS_DIR, f"phishing_model_v{version}.pkl")
-    joblib.dump(vectorizer, vec_path)
-    joblib.dump(model, model_path)
+    _atomic_dump(vectorizer, vec_path)
+    _atomic_dump(model, model_path)
     log(f"[SAVE] Versioned artifacts: phishing_model_v{version}.pkl, tfidf_vectorizer_v{version}.pkl")
 
     # Overwrite active artifacts (used by predict.py)
-    joblib.dump(vectorizer, os.path.join(MODELS_DIR, "tfidf_vectorizer.pkl"))
-    joblib.dump(model, os.path.join(MODELS_DIR, "phishing_model.pkl"))
+    _atomic_dump(vectorizer, os.path.join(MODELS_DIR, "tfidf_vectorizer.pkl"))
+    _atomic_dump(model, os.path.join(MODELS_DIR, "phishing_model.pkl"))
     log("[SAVE] Active model artifacts updated.")
 
     # Save metrics.json
     now = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    source_counts = df["source"].value_counts().to_dict() if "source" in df.columns else {}
     metrics = {
         "version": version,
         "training_date": now,
@@ -201,6 +300,13 @@ def retrain():
         "f1_score": round(f1, 4),
         "roc_auc": round(auc, 4),
         "confusion_matrix": cm,
+        "sources": {
+            "original": int(source_counts.get("original", 0)),
+            "human_feedback": int(source_counts.get("human_feedback", 0)),
+            "auto_learning": int(source_counts.get("auto_learning", 0)),
+        },
+        "auto_learning_samples": int(source_counts.get("auto_learning", 0)),
+        "trigger": os.environ.get("KARNA_AUTO_TRIGGER", "manual"),
     }
 
     # Load history and append
@@ -225,12 +331,27 @@ def retrain():
 
     log(f"[DONE] Retraining complete! Active model is now v{version}.")
     print(json.dumps({"success": True, "metrics": metrics}), flush=True)
+    try:
+        on_retrain_complete(success=True)
+    except Exception as exc:  # never fail a successful training run over bookkeeping
+        log(f"[WARN] Could not update learning state: {exc}")
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Retrain KarnaKavach phishing model")
+    parser.add_argument("--uploaded", type=str, default=None, help="Path to user-uploaded CSV dataset")
+    parser.add_argument("--mode", type=str, default="merge", choices=["merge", "replace"], help="Merge with base dataset or replace")
+    args = parser.parse_args()
+
     try:
-        retrain()
+        retrain(uploaded_path=args.uploaded, mode=args.mode)
     except Exception as e:
         log(f"[ERROR] {e}")
+        try:
+            on_retrain_complete(success=False)
+        except Exception:
+            release_lock()
         print(json.dumps({"success": False, "error": str(e)}), flush=True)
         sys.exit(1)
+    finally:
+        release_lock()

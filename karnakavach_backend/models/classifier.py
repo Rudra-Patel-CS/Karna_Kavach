@@ -5,7 +5,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.calibration import CalibratedClassifierCV
 
 # Define paths for saving/loading models
-MODEL_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_DIR = os.path.join(os.environ["KARNA_DATA_DIR"], "models") if os.environ.get("KARNA_DATA_DIR") else os.path.dirname(os.path.abspath(__file__))
 VECTORIZER_PATH = os.path.join(MODEL_DIR, "tfidf_vectorizer.pkl")
 MODEL_PATH = os.path.join(MODEL_DIR, "phishing_model.pkl")
 

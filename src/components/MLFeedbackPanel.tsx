@@ -2,6 +2,9 @@ import React, { useState } from "react";
 import { ThumbsUp, ThumbsDown, CheckCircle, XCircle, Loader2, Brain } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { Scan } from "../types";
+import { auth } from "../firebase";
+import { saveFeedback } from "../services/feedbackService";
+import { fetchMLStatus } from "../services/mlService";
 
 interface MLFeedbackPanelProps {
   scan: Scan;
@@ -13,6 +16,7 @@ export default function MLFeedbackPanel({ scan }: MLFeedbackPanelProps) {
   const [state, setState] = useState<FeedbackState>("idle");
   const [selectedLabel, setSelectedLabel] = useState<"Phishing" | "Legitimate" | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
+  const [retrainQueued, setRetrainQueued] = useState(false);
 
   const predictedLabel: "Phishing" | "Legitimate" =
     scan.riskLevel === "HIGH" ? "Phishing" : "Legitimate";
@@ -29,6 +33,19 @@ export default function MLFeedbackPanel({ scan }: MLFeedbackPanelProps) {
     const urls = extractUrls(`${scan.subject} ${scan.body}`);
 
     try {
+      const status = await fetchMLStatus();
+      if (status?.persistent_training === false) {
+        const uid = auth?.currentUser?.uid;
+        if (!uid) throw new Error("Sign in to save feedback to your account.");
+        const id = await saveFeedback({
+          userId: uid, scanId: scan.id, engine: "Machine Learning",
+          sender: scan.sender, subject: scan.subject, body: scan.body,
+          predictedLabel, correctLabel: correct_label, confidence: scan.confidence,
+          verified: isCorrect,
+        });
+        setState(id ? (isCorrect ? "done_correct" : "done_corrected") : "duplicate");
+        return;
+      }
       const res = await fetch("/api/ml-feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -56,6 +73,7 @@ export default function MLFeedbackPanel({ scan }: MLFeedbackPanelProps) {
         return;
       }
 
+      setRetrainQueued(Boolean(data.retrain_started));
       setState(isCorrect ? "done_correct" : "done_corrected");
     } catch (err: any) {
       setErrorMsg("Network error saving feedback.");
@@ -76,16 +94,16 @@ export default function MLFeedbackPanel({ scan }: MLFeedbackPanelProps) {
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="glass-panel rounded-2xl border border-indigo-500/20 bg-indigo-500/5 overflow-hidden"
+      className="glass-panel rounded-2xl border border-signal/20 bg-signal/[0.04] overflow-hidden"
     >
       {/* Header */}
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-indigo-500/15">
-        <Brain className="w-3.5 h-3.5 text-indigo-400" />
-        <span className="font-display font-black text-[10px] uppercase tracking-widest text-indigo-400">
-          Active Learning Feedback
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-signal/15">
+        <Brain className="w-3.5 h-3.5 text-signal" />
+        <span className="font-display font-black text-[10px] uppercase tracking-widest text-signal">
+          Operator feedback
         </span>
         <span className="ml-auto font-mono text-[9px] text-outline-variant uppercase tracking-wider">
-          ML Engine Only
+          Optional · overrides auto-labels
         </span>
       </div>
 
@@ -102,7 +120,8 @@ export default function MLFeedbackPanel({ scan }: MLFeedbackPanelProps) {
               className="flex flex-col gap-3"
             >
               <p className="text-xs text-on-surface-variant">
-                Was the ML prediction correct? Your feedback trains the model.
+                Was this verdict correct? Feedback is optional — the model already learns from
+                confident scans — but a human correction always outranks the automatic label.
               </p>
               <div className="flex gap-3">
                 <button
@@ -179,10 +198,10 @@ export default function MLFeedbackPanel({ scan }: MLFeedbackPanelProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="flex items-center justify-center gap-2 py-3 text-xs text-indigo-400"
+              className="flex items-center justify-center gap-2 py-3 text-xs text-signal"
             >
               <Loader2 className="w-4 h-4 animate-spin" />
-              Saving feedback to training dataset...
+              Saving verified label to the training set...
             </motion.div>
           )}
 
@@ -212,11 +231,14 @@ export default function MLFeedbackPanel({ scan }: MLFeedbackPanelProps) {
               animate={{ opacity: 1, scale: 1 }}
               className="flex items-center gap-3 py-2"
             >
-              <CheckCircle className="w-5 h-5 text-indigo-400 shrink-0" />
+              <CheckCircle className="w-5 h-5 text-signal shrink-0" />
               <div>
-                <p className="text-xs font-bold text-indigo-400">Correction saved — model will learn!</p>
+                <p className="text-xs font-bold text-signal">Correction saved — model will learn.</p>
                 <p className="text-[10px] text-on-surface-variant mt-0.5">
-                  Corrected from <span className="font-bold text-rose-400">{predictedLabel}</span> to <span className={`font-bold ${selectedLabel === "Phishing" ? "text-rose-400" : "text-emerald-400"}`}>{selectedLabel}</span>. Retrain to apply.
+                  Corrected from <span className="font-bold text-rose-400">{predictedLabel}</span> to <span className={`font-bold ${selectedLabel === "Phishing" ? "text-rose-400" : "text-emerald-400"}`}>{selectedLabel}</span>.{" "}
+                  {retrainQueued
+                    ? "A retraining run has been queued automatically."
+                    : "The correction will be folded into the next training cycle."}
                 </p>
               </div>
             </motion.div>

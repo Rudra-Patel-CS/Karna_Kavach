@@ -229,7 +229,7 @@ export default function HistoryView({ scans, onSelectScan, onClearHistory, onDel
       </div>
 
       {/* Filter and search action bar */}
-      <div className="glass-panel p-4 rounded-3xl flex flex-col gap-4 border border-neutral-800">
+      <div id="tour-history-search" className="glass-panel p-4 rounded-3xl flex flex-col gap-4 border border-neutral-800">
         
         <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
           {/* Search */}
@@ -255,7 +255,7 @@ export default function HistoryView({ scans, onSelectScan, onClearHistory, onDel
                   onClick={() => { setRiskFilter(r); setCurrentPage(1); }}
                   className={`p-2 px-3 rounded-md transition-colors cursor-pointer text-center flex-1 sm:flex-initial ${
                     riskFilter === r 
-                      ? "bg-primary-container/10 text-primary-fixed-dim font-black shadow-[0_0_8px_rgba(0,219,233,0.1)]" 
+                      ? "bg-primary-container/10 text-primary-fixed-dim font-black shadow-[0_0_8px_rgba(127,224,193,0.1)]" 
                       : "text-outline hover:text-on-surface"
                   }`}
                 >
@@ -432,7 +432,7 @@ export default function HistoryView({ scans, onSelectScan, onClearHistory, onDel
       </div>
 
       {/* Main logs display list */}
-      <div className="flex flex-col gap-4">
+      <div id="tour-history-list" className="flex flex-col gap-4">
         {paginatedScans.length === 0 ? (
           <div className="glass-panel rounded-3xl p-12 text-center text-neutral-500 font-mono text-xs border border-neutral-800 flex flex-col items-center gap-3">
             <Calendar className="w-8 h-8 text-outline-variant animate-pulse" />
@@ -465,7 +465,7 @@ export default function HistoryView({ scans, onSelectScan, onClearHistory, onDel
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 className={`glass-panel p-5 rounded-3xl cursor-pointer hover:scale-[1.002] active:scale-[0.998] transition-all ${riskBg} ${
-                  isSelected ? "ring-2 ring-primary-fixed-dim/40 shadow-[0_0_12px_rgba(0,219,233,0.1)]" : ""
+                  isSelected ? "ring-2 ring-primary-fixed-dim/40 shadow-[0_0_12px_rgba(127,224,193,0.1)]" : ""
                 }`}
                 onClick={() => compareMode ? toggleCompareSelect(log.id) : onSelectScan(log)}
               >

@@ -97,7 +97,7 @@ export default function SettingsView({ user, hasApiKey }: SettingsViewProps) {
       {/* ── Header ── */}
       <div className="flex flex-wrap justify-between items-start gap-3">
         <div>
-          <h2 className="font-display font-black text-xs uppercase tracking-widest text-[#7df4ff]">
+          <h2 className="font-display font-black text-xs uppercase tracking-widest text-[#efb35f]">
             {activeTab === "general" ? "Operative Security Configuration" :
              activeTab === "ml" ? "Machine Learning Center" : "Machine Learning Dataset Manager"}
           </h2>
@@ -115,13 +115,13 @@ export default function SettingsView({ user, hasApiKey }: SettingsViewProps) {
           )}
         </div>
         {activeTab === "general" && (
-          <div className="flex gap-3">
+          <div id="tour-settings-save" className="flex gap-3">
             <button onClick={handleReset}
               className="px-4 py-2 text-[10px] uppercase font-bold tracking-wider text-outline hover:text-on-surface transition-colors border border-outline-variant/30 rounded-lg bg-surface-container-low">
               Reset Defaults
             </button>
             <button onClick={handleSave} disabled={saveIndicator === "saving"}
-              className="flex items-center gap-2 px-4 py-2 text-[10px] uppercase font-bold tracking-wider text-background rounded-lg bg-[#00dbe9] hover:bg-[#00c5d2] disabled:opacity-60 transition-colors">
+              className="flex items-center gap-2 px-4 py-2 text-[10px] uppercase font-bold tracking-wider text-background rounded-lg bg-[#7fe0c1] hover:bg-[#ffd59a] disabled:opacity-60 transition-colors">
               {saveIndicator === "saving"  ? <><span className="w-3.5 h-3.5 border-2 border-background border-t-transparent rounded-full animate-spin" /> Saving...</>
                : saveIndicator === "saved"   ? <><Check className="w-4 h-4" /> Saved to Cloud</>
                : saveIndicator === "offline" ? <><HardDrive className="w-4 h-4" /> Saved Locally</>
@@ -132,32 +132,35 @@ export default function SettingsView({ user, hasApiKey }: SettingsViewProps) {
       </div>
 
       {/* ── Sub-tabs Navigation ── */}
-      <div className="flex border-b border-outline-variant/15 gap-2 select-none">
+      <div id="tour-settings-tabs" className="flex gap-2 overflow-x-auto border-b border-outline-variant/15 select-none">
         <button
+          id="settings-tab-general"
           onClick={() => setActiveTab("general")}
-          className={`flex items-center gap-2 px-4 py-2.5 font-display text-[10px] uppercase tracking-wider font-extrabold border-b-2 transition-all cursor-pointer ${
+          className={`flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2.5 font-display text-[10px] uppercase tracking-wider font-extrabold border-b-2 transition-all cursor-pointer ${
             activeTab === "general"
-              ? "border-[#00dbe9] text-[#00dbe9]"
+              ? "border-[#7fe0c1] text-[#7fe0c1]"
               : "border-transparent text-on-surface-variant hover:text-on-surface"
           }`}
         >
           <Settings className="w-4 h-4" /> General Config
         </button>
         <button
+          id="settings-tab-ml"
           onClick={() => setActiveTab("ml")}
-          className={`flex items-center gap-2 px-4 py-2.5 font-display text-[10px] uppercase tracking-wider font-extrabold border-b-2 transition-all cursor-pointer ${
+          className={`flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2.5 font-display text-[10px] uppercase tracking-wider font-extrabold border-b-2 transition-all cursor-pointer ${
             activeTab === "ml"
-              ? "border-[#00dbe9] text-[#00dbe9]"
+              ? "border-[#7fe0c1] text-[#7fe0c1]"
               : "border-transparent text-on-surface-variant hover:text-on-surface"
           }`}
         >
           <Cpu className="w-4 h-4" /> ML Center
         </button>
         <button
+          id="settings-tab-dataset"
           onClick={() => setActiveTab("dataset")}
-          className={`flex items-center gap-2 px-4 py-2.5 font-display text-[10px] uppercase tracking-wider font-extrabold border-b-2 transition-all cursor-pointer ${
+          className={`flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2.5 font-display text-[10px] uppercase tracking-wider font-extrabold border-b-2 transition-all cursor-pointer ${
             activeTab === "dataset"
-              ? "border-[#00dbe9] text-[#00dbe9]"
+              ? "border-[#7fe0c1] text-[#7fe0c1]"
               : "border-transparent text-on-surface-variant hover:text-on-surface"
           }`}
         >
@@ -171,7 +174,7 @@ export default function SettingsView({ user, hasApiKey }: SettingsViewProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
 
         {/* Appearance */}
-        <div className="glass-panel p-6 rounded-3xl flex flex-col gap-5 border border-neutral-800">
+        <div id="tour-settings-appearance" className="glass-panel p-6 rounded-3xl flex flex-col gap-5 border border-neutral-800">
           <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-on-surface-variant flex items-center gap-2">
             <LayoutTemplate className="w-4 h-4 text-outline" /> Appearance & Interface
           </h3>
@@ -204,7 +207,7 @@ export default function SettingsView({ user, hasApiKey }: SettingsViewProps) {
         </div>
 
         {/* AI Engine */}
-        <div className="glass-panel p-6 rounded-3xl flex flex-col gap-5 border border-outline-variant/30">
+        <div id="tour-settings-engine" className="glass-panel p-6 rounded-3xl flex flex-col gap-5 border border-outline-variant/30">
           <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-primary-fixed-dim flex items-center gap-2">
             <Cpu className="w-4 h-4" /> Cognitive Intelligence Engine
           </h3>
@@ -224,7 +227,7 @@ export default function SettingsView({ user, hasApiKey }: SettingsViewProps) {
                 className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 text-xs text-on-surface focus:outline-none focus:border-primary-fixed-dim font-mono">
                 <option value="hybrid">Hybrid Engine (Heuristic + ML + AI)</option>
                 <option value="ai">Gemini AI Engine (Linguistics)</option>
-                <option value="ml">Machine Learning Engine (Offline)</option>
+                <option value="ml">Machine Learning Engine</option>
               </select>
             </div>
             <div className="flex flex-col gap-2 pt-2 border-t border-outline-variant/10">
@@ -303,8 +306,8 @@ export default function SettingsView({ user, hasApiKey }: SettingsViewProps) {
 
         {/* System Diagnostics Dashboard */}
         <div className="glass-panel p-6 rounded-3xl flex flex-col gap-5 border border-outline-variant/30 lg:col-span-2">
-          <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-[#7df4ff] flex items-center gap-2">
-            <Activity className="w-4 h-4 text-[#00dbe9]" /> System Diagnostics Dashboard
+          <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-[#efb35f] flex items-center gap-2">
+            <Activity className="w-4 h-4 text-[#7fe0c1]" /> System Diagnostics Dashboard
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Firebase Sync Check */}
@@ -324,7 +327,7 @@ export default function SettingsView({ user, hasApiKey }: SettingsViewProps) {
                 <span className="font-sans font-bold text-on-surface text-sm">Cognitive Gemini Core</span>
               </div>
               <span className={`px-2.5 py-0.5 rounded font-mono text-[9px] uppercase tracking-wider font-extrabold border w-fit ${hasApiKey ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400" : "bg-error-container/10 border-error/20 text-error"}`}>
-                {hasApiKey ? "Active (Live)" : "Mock Fallback"}
+                {hasApiKey ? "Active (Live)" : "Not Configured"}
               </span>
             </div>
             {/* Python Subprocess Check */}
@@ -341,7 +344,7 @@ export default function SettingsView({ user, hasApiKey }: SettingsViewProps) {
         </div>
 
         {/* ML Model Performance Metrics Summary Card */}
-        <div className="glass-panel p-6 rounded-3xl flex flex-col gap-5 border border-neutral-800 lg:col-span-1">
+        <div id="tour-settings-ml" className="glass-panel p-6 rounded-3xl flex flex-col gap-5 border border-neutral-800 lg:col-span-1">
           <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-on-surface-variant flex items-center gap-2">
             <Cpu className="w-4 h-4 text-outline" /> Active ML Model Core Stats
           </h3>
@@ -373,13 +376,13 @@ export default function SettingsView({ user, hasApiKey }: SettingsViewProps) {
         )}
 
         {activeTab === "ml" && user?.uid && (
-          <div className="mt-2">
+          <div id="tour-settings-mlcenter" className="mt-2">
             <MLCenter userId={user.uid} />
           </div>
         )}
 
         {activeTab === "dataset" && (
-          <div className="mt-2">
+          <div id="tour-settings-dataset" className="mt-2">
             <DatasetManager />
           </div>
         )}
