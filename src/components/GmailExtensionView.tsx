@@ -16,12 +16,10 @@ import {
 
 interface GmailExtensionViewProps {
   onOpenAnalyzer?: () => void;
-  onOpenBrowserShield?: () => void;
 }
 
 export default function GmailExtensionView({
   onOpenAnalyzer,
-  onOpenBrowserShield,
 }: GmailExtensionViewProps) {
   const pipelineSteps = [
     {
@@ -81,16 +79,6 @@ export default function GmailExtensionView({
               <Download className="w-4 h-4" />
               Download Extension (.ZIP)
             </a>
-            {onOpenBrowserShield && (
-              <button
-                type="button"
-                onClick={onOpenBrowserShield}
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-outline-variant/30 bg-surface-container-low text-on-surface text-xs font-bold uppercase tracking-wider hover:border-signal/40 transition-all"
-              >
-                <Chrome className="w-4 h-4 text-signal" />
-                Browser Shield Overview
-              </button>
-            )}
             {onOpenAnalyzer && (
               <button
                 type="button"

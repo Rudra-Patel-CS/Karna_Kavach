@@ -9,7 +9,6 @@ import AnalyzerView from "./components/AnalyzerView";
 import HistoryView from "./components/HistoryView";
 import IntelligenceView from "./components/IntelligenceView";
 import SettingsView from "./components/SettingsView";
-import BrowserShieldView from "./components/BrowserShieldView";
 import GmailExtensionView from "./components/GmailExtensionView";
 import { Scan } from "./types";
 import { Menu, Compass } from "lucide-react";
@@ -549,14 +548,8 @@ export default function App() {
                       />
                     )}
                     {currentTab === "intelligence" && <IntelligenceView scan={selectedScan || scans[0] || null} user={user} />}
-                    {currentTab === "browser-shield" && (
-                      <BrowserShieldView onOpenAnalyzer={() => setCurrentTab("analyzer")} />
-                    )}
                     {currentTab === "gmail-extension" && (
-                      <GmailExtensionView
-                        onOpenAnalyzer={() => setCurrentTab("analyzer")}
-                        onOpenBrowserShield={() => setCurrentTab("browser-shield")}
-                      />
+                      <GmailExtensionView onOpenAnalyzer={() => setCurrentTab("analyzer")} />
                     )}
                     {currentTab === "settings" && (
                       <SettingsView user={user} hasApiKey={hasApiKey} />
