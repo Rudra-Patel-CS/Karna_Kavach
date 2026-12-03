@@ -23,8 +23,32 @@ LABEL_MAP = {
 
 SENDER_ALIASES = ("sender", "from", "from_email", "sender_email", "email_from")
 SUBJECT_ALIASES = ("subject", "title", "email_subject")
-BODY_ALIASES = ("body", "text", "content", "message", "email_text", "email_body", "payload")
-LABEL_ALIASES = ("label", "class", "target", "correct_label", "correctlabel", "spam", "category", "type")
+BODY_ALIASES = ("body", "text", "content", "message", "email_text", "email_body", "payload",
+                "email_content", "emailcontent", "raw_email", "raw_text", "email", "html")
+LABEL_ALIASES = ("label", "class", "target", "correct_label", "correctlabel", "spam", "category", "type",
+                 "phish_label", "phishlabel", "is_phishing", "is_phish", "phishing_label")
+URL_ALIASES = ("url_raw", "url", "link", "urls", "uri")
+
+
+def _parse_json_object(value):
+    text = _normalize_text(value)
+    if not text.startswith("{"):
+        return {}
+    try:
+        parsed = json.loads(text)
+        return parsed if isinstance(parsed, dict) else {}
+    except (ValueError, TypeError):
+        return {}
+
+
+def _pick(mapping, aliases):
+    if not isinstance(mapping, dict):
+        return ""
+    lookup = {str(k).lower().strip(): v for k, v in mapping.items()}
+    for alias in aliases:
+        if alias in lookup and lookup[alias] not in (None, ""):
+            return lookup[alias]
+    return ""
 
 
 def _find_col(columns, aliases):
@@ -51,11 +75,18 @@ def _iter_normalized(handle, source_name, limit):
     subject_col = _find_col(columns, SUBJECT_ALIASES)
     body_col = _find_col(columns, BODY_ALIASES)
     label_col = _find_col(columns, LABEL_ALIASES)
+    url_col = _find_col(columns, URL_ALIASES)
 
     if not label_col:
-        raise ValueError(f"{source_name}: missing 'label' column")
-    if not body_col and not subject_col:
-        raise ValueError(f"{source_name}: missing 'body' or 'subject' column")
+        raise ValueError(
+            f"{source_name}: missing label column "
+            "(expected one of: label, phish_label, is_phishing, class, target)"
+        )
+    if not body_col and not subject_col and not url_col:
+        raise ValueError(
+            f"{source_name}: missing content column "
+            "(expected one of: body, email_content, text, content, subject, url_raw)"
+        )
 
     count = 0
     for row in reader:
@@ -63,12 +94,37 @@ def _iter_normalized(handle, source_name, limit):
         label = LABEL_MAP.get(raw_label)
         if label is None:
             continue
+
+        sender = _normalize_text(row.get(sender_col)) if sender_col else ""
         subject = _normalize_text(row.get(subject_col)) if subject_col else ""
         body = _normalize_text(row.get(body_col)) if body_col else ""
+        url = _normalize_text(row.get(url_col)) if url_col else ""
+
+        # Some datasets store a JSON blob (e.g. {"sender": ..., "subject": ...,
+        # "body": ...}) in the content column. Expand it when possible.
+        if body.startswith("{"):
+            parsed = _parse_json_object(body)
+            if parsed:
+                sender = sender or _normalize_text(_pick(parsed, SENDER_ALIASES))
+                subject = subject or _normalize_text(_pick(parsed, SUBJECT_ALIASES))
+                extracted = _normalize_text(_pick(parsed, BODY_ALIASES))
+                if extracted:
+                    body = extracted
+        elif body and not subject:
+            # Plain-text content: use its first line as a lightweight subject.
+            first_line = body.splitlines()[0].strip()
+            if 0 < len(first_line) <= 160:
+                subject = first_line
+
+        if url and url not in body:
+            body = f"{body}\nURL: {url}".strip() if body else url
+        if not subject:
+            subject = url
+
         if not subject and not body:
             continue
         yield {
-            "sender": _normalize_text(row.get(sender_col)) if sender_col else "",
+            "sender": sender,
             "subject": subject,
             "body": body,
             "label": label,

@@ -97,6 +97,49 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(result["csv_files_count"], 2)
         self.assertEqual(result["rows"], 4)
 
+    def test_upload_accepts_phish_label_and_email_content_schema(self):
+        """Regression: user datasets use phish_label/email_content/url_raw."""
+        import csv
+        import io
+        import json
+        import zipfile
+
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            text = io.StringIO()
+            writer = csv.writer(text)
+            writer.writerow(["id", "url_raw", "phish_label", "email_content",
+                             "strategy", "url_category", "datasource", "model_used"])
+            for index in range(4):
+                payload = {
+                    "sender": f"user{index}@example.com",
+                    "subject": f"Account notice {index}",
+                    "body": ("Click here to verify your account" if index % 2
+                             else "Weekly newsletter, nothing to do"),
+                }
+                writer.writerow([
+                    index, f"http://example{index}.com/login", index % 2,
+                    json.dumps(payload), "urgency", "login", "synthetic", "test",
+                ])
+            archive.writestr("core_emails.csv", text.getvalue())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(api, "DATA_DIR", Path(tmp)), \
+                    patch.object(api, "MODELS_DIR", Path(tmp) / "models"):
+                for script in ("dataset_upload_lite.py", "dataset_upload_cli.py"):
+                    with patch.object(api, "UPLOAD_SCRIPT", script):
+                        response = self.client.post(
+                            "/api/ml-upload-dataset?filename=core_emails.zip",
+                            content=buffer.getvalue(),
+                            headers={"content-type": "application/octet-stream"})
+                    self.assertEqual(response.status_code, 200,
+                                     f"{script}: {response.text}")
+                    result = response.json()
+                    self.assertEqual(result["rows"], 4, script)
+                    self.assertEqual(result["n_phishing"], 2, script)
+                    self.assertEqual(result["n_legitimate"], 2, script)
+                    self.assertEqual(result["skipped_files"], [], script)
+
     def test_unknown_api_does_not_serve_html(self):
         self.assertEqual(self.client.get("/api/not-a-route").status_code, 404)
 

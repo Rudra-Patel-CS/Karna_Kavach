@@ -8,7 +8,6 @@ Usage:
   python dataset_upload_cli.py <input_path> <output_csv_path> [original_filename]
 """
 
-import io
 import json
 import os
 import sys
@@ -42,8 +41,11 @@ LABEL_MAP = {
 
 SENDER_ALIASES = ("sender", "from", "from_email", "sender_email", "email_from")
 SUBJECT_ALIASES = ("subject", "title", "email_subject")
-BODY_ALIASES = ("body", "text", "content", "message", "email_text", "email_body", "payload")
-LABEL_ALIASES = ("label", "class", "target", "correct_label", "correctlabel", "spam", "category", "type")
+BODY_ALIASES = ("body", "text", "content", "message", "email_text", "email_body", "payload",
+                "email_content", "emailcontent", "raw_email", "raw_text", "email", "html")
+LABEL_ALIASES = ("label", "class", "target", "correct_label", "correctlabel", "spam", "category", "type",
+                 "phish_label", "phishlabel", "is_phishing", "is_phish", "phishing_label")
+URL_ALIASES = ("url_raw", "url", "link", "urls", "uri")
 
 
 def _find_col(col_map: dict, aliases: tuple[str, ...]) -> str | None:
@@ -53,13 +55,56 @@ def _find_col(col_map: dict, aliases: tuple[str, ...]) -> str | None:
     return None
 
 
-def _read_csv_bytes(raw_bytes: bytes) -> pd.DataFrame:
-    for encoding in ("utf-8", "utf-8-sig", "latin-1"):
+def _expand_json_content(norm: pd.DataFrame) -> pd.DataFrame:
+    """Expand rows whose content column is a JSON object.
+
+    Some datasets (e.g. ``email_content``) store ``{"sender": ..., "subject":
+    ..., "body": ...}``. When the flat columns are empty, pull values out of
+    the JSON blob so those rows stay usable.
+    """
+    def parse(value):
+        if value is None:
+            return {}
+        text = str(value).strip()
+        if not text.startswith("{"):
+            return {}
         try:
-            return pd.read_csv(io.BytesIO(raw_bytes), encoding=encoding)
-        except UnicodeDecodeError:
-            continue
-    return pd.read_csv(io.BytesIO(raw_bytes), encoding="utf-8", errors="replace")
+            parsed = json.loads(text)
+        except (ValueError, TypeError):
+            return {}
+        return parsed if isinstance(parsed, dict) else {}
+
+    def pick(mapping, aliases):
+        if not isinstance(mapping, dict):
+            return ""
+        lookup = {str(k).lower().strip(): v for k, v in mapping.items()}
+        for alias in aliases:
+            value = lookup.get(alias)
+            if value not in (None, ""):
+                return str(value).strip()
+        return ""
+
+    def first_line(text: str) -> str:
+        if not text:
+            return ""
+        line = text.splitlines()[0].strip()
+        return line if 0 < len(line) <= 160 else ""
+
+    parsed_values = norm["body"].map(parse) if len(norm) else []
+    if not any(isinstance(p, dict) and p for p in parsed_values):
+        return norm
+
+    extracted_sender = [pick(p, SENDER_ALIASES) for p in parsed_values]
+    extracted_subject = [pick(p, SUBJECT_ALIASES) for p in parsed_values]
+    extracted_body = [pick(p, BODY_ALIASES) for p in parsed_values]
+
+    norm["sender"] = norm["sender"].where(norm["sender"].str.strip() != "",
+                                          pd.Series(extracted_sender, index=norm.index).astype(str))
+    norm["subject"] = norm["subject"].where(norm["subject"].str.strip() != "",
+                                            pd.Series(extracted_subject, index=norm.index).astype(str))
+    norm["body"] = norm["body"].where(norm["body"].str.strip() != "",
+                                      pd.Series(extracted_body, index=norm.index).astype(str))
+    return norm
 
 
 def _normalize_dataframe(df: pd.DataFrame, source_name: str) -> tuple[pd.DataFrame, str | None]:
@@ -71,11 +116,18 @@ def _normalize_dataframe(df: pd.DataFrame, source_name: str) -> tuple[pd.DataFra
     subject_col = _find_col(col_map, SUBJECT_ALIASES)
     body_col = _find_col(col_map, BODY_ALIASES)
     label_col = _find_col(col_map, LABEL_ALIASES)
+    url_col = _find_col(col_map, URL_ALIASES)
 
     if not label_col:
-        return pd.DataFrame(), f"{source_name}: missing 'label' column"
-    if not body_col and not subject_col:
-        return pd.DataFrame(), f"{source_name}: missing 'body' or 'subject' column"
+        return pd.DataFrame(), (
+            f"{source_name}: missing label column "
+            "(expected one of: label, phish_label, is_phishing, class, target)"
+        )
+    if not body_col and not subject_col and not url_col:
+        return pd.DataFrame(), (
+            f"{source_name}: missing content column "
+            "(expected one of: body, email_content, text, content, subject, url_raw)"
+        )
 
     norm = pd.DataFrame()
     norm["sender"] = df[sender_col].fillna("").astype(str) if sender_col else ""
@@ -92,6 +144,22 @@ def _normalize_dataframe(df: pd.DataFrame, source_name: str) -> tuple[pd.DataFra
     # Drop rows with unmapped labels or empty text
     norm = norm.dropna(subset=["label"]).copy()
     norm["label"] = norm["label"].astype(int)
+
+    norm = _expand_json_content(norm)
+
+    if url_col:
+        urls = df.loc[norm.index, url_col].fillna("").astype(str).str.strip()
+        needs_url = urls.str.len() > 0
+        missing_body = norm["body"].str.strip() == ""
+        norm.loc[missing_body & needs_url, "body"] = urls[missing_body & needs_url]
+        missing_subject = norm["subject"].str.strip() == ""
+        norm.loc[missing_subject & needs_url, "subject"] = urls[missing_subject & needs_url]
+
+    no_subject = norm["subject"].str.strip() == ""
+    derived = norm["body"].map(lambda text: text.splitlines()[0].strip() if text else "")
+    short = derived.str.len().between(1, 160)
+    norm.loc[no_subject & short, "subject"] = derived[no_subject & short]
+
     has_text = (norm["subject"].str.strip().str.len() > 0) | (norm["body"].str.strip().str.len() > 0)
     norm = norm[has_text].copy()
 
