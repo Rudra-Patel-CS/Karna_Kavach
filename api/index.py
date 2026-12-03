@@ -5,11 +5,12 @@ Without it, inference runs here and user history/feedback remain in Firestore.
 """
 import json
 import csv
+import importlib
 import importlib.util
 import os
+import queue
 import re
 import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -312,22 +313,22 @@ def download_metrics():
 
 
 def _process_uploaded_file(temp_path: Path, safe_name: str) -> dict:
-    """Run the shared preprocessing CLI and return its last JSON line."""
-    proc = subprocess.run(
-        [sys.executable, str(BACKEND / UPLOAD_SCRIPT),
-         str(temp_path), str(DATA_DIR / "uploaded_dataset.csv"), safe_name],
-        capture_output=True, text=True, timeout=280,
-        env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
-    )
-    output = (proc.stdout or "").strip()
-    if not output:
-        detail = (proc.stderr or "Failed to process uploaded dataset.").strip()
-        raise HTTPException(500, detail[:400])
+    """Preprocess an uploaded CSV/ZIP in-process and return its result dict.
+
+    Running in-process (instead of a child interpreter) matters on Vercel: the
+    function's third-party packages are injected into this process's ``sys.path``
+    but are not visible to a bare ``sys.executable`` child.
+    """
     try:
-        result = json.loads(output.splitlines()[-1])
-    except ValueError:
+        module = importlib.import_module(Path(UPLOAD_SCRIPT).stem)
+        result = module.process_upload(
+            str(temp_path), str(DATA_DIR / "uploaded_dataset.csv"), safe_name
+        )
+    except Exception as exc:  # noqa: BLE001 - surface a clean API error
+        raise HTTPException(500, f"Failed to process uploaded dataset: {exc}")
+    if not isinstance(result, dict):
         raise HTTPException(500, "Failed to parse uploaded dataset.")
-    if proc.returncode != 0 or not result.get("success"):
+    if not result.get("success"):
         raise HTTPException(400, result.get("error") or "Failed to process uploaded dataset.")
     return result
 
@@ -421,18 +422,10 @@ async def upload_dataset(request: Request):
     safe_name = Path(filename).name or "dataset.csv"
     is_zip = safe_name.lower().endswith(".zip")
     temp_path = DATA_DIR / f"temp_upload_{int(time.time() * 1000)}{'.zip' if is_zip else '.csv'}"
-    output_path = DATA_DIR / "uploaded_dataset.csv"
 
     try:
         temp_path.write_bytes(body)
-        proc = subprocess.run(
-            [sys.executable, str(BACKEND / UPLOAD_SCRIPT),
-             str(temp_path), str(output_path), safe_name],
-            capture_output=True, text=True, timeout=240,
-            env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
-        )
-    except subprocess.TimeoutExpired:
-        raise HTTPException(504, "Dataset processing timed out. Try a smaller archive.")
+        result = _process_uploaded_file(temp_path, safe_name)
     except OSError as exc:
         raise HTTPException(500, f"Could not store upload: {exc}")
     finally:
@@ -440,17 +433,6 @@ async def upload_dataset(request: Request):
             temp_path.unlink(missing_ok=True)
         except OSError:
             pass
-
-    output = (proc.stdout or "").strip()
-    if not output:
-        detail = (proc.stderr or "Failed to process uploaded dataset.").strip()
-        raise HTTPException(500, detail[:400])
-    try:
-        result = json.loads(output.splitlines()[-1])
-    except ValueError:
-        raise HTTPException(500, "Failed to parse uploaded dataset.")
-    if proc.returncode != 0 or not result.get("success"):
-        raise HTTPException(400, result.get("error") or "Failed to process uploaded dataset.")
     return result
 
 
@@ -477,39 +459,63 @@ async def retrain_model(request: Request):
 
     use_uploaded = bool(options.get("useUploaded"))
     mode = "replace" if options.get("mode") == "replace" else "merge"
-    cmd = [sys.executable, str(BACKEND / RETRAIN_SCRIPT)]
+    uploaded_path = None
     if use_uploaded:
         uploaded = DATA_DIR / "uploaded_dataset.csv"
         if not uploaded.exists():
             raise HTTPException(400, "No uploaded dataset found. Please upload a CSV dataset first.")
-        cmd += ["--uploaded", str(uploaded), "--mode", mode]
+        uploaded_path = str(uploaded)
+
+    def current_metrics():
+        try:
+            data = json.loads((MODELS_DIR / "metrics.json").read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data.get("current", data)
+        except (OSError, ValueError):
+            pass
+        return {}
 
     def event_stream():
         yield 'data: {"type": "start", "message": "Retraining initiated..."}\n\n'
-        env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                text=True, env=env)
-        terminal = False
-        for raw_line in proc.stdout or []:
-            line = raw_line.rstrip("\n")
-            if not line.strip():
-                continue
-            if line.lstrip().startswith("{"):
+        events: "queue.Queue[tuple[str, object]]" = queue.Queue()
+
+        def emit(message):
+            events.put(("log", message))
+
+        def worker():
+            module = None
+            try:
+                module = importlib.import_module(Path(RETRAIN_SCRIPT).stem)
+                # Stream the pipeline's log() output through the SSE response.
+                module.log = emit
+                metrics = module.retrain(uploaded_path=uploaded_path, mode=mode)
+                if not isinstance(metrics, dict):
+                    metrics = current_metrics()
+                events.put(("complete", metrics))
+            except Exception as exc:  # noqa: BLE001 - report in the stream
+                events.put(("error", str(exc) or exc.__class__.__name__))
+            finally:
                 try:
-                    result = json.loads(line)
-                except ValueError:
-                    result = None
-                if isinstance(result, dict):
-                    terminal = True
-                    payload = {"type": "complete" if result.get("success") else "error"}
-                    payload.update(result)
-                    yield "data: " + json.dumps(payload) + "\n\n"
-                    continue
-            yield "data: " + json.dumps({"type": "log", "message": line}) + "\n\n"
-        code = proc.wait()
-        if code != 0 and not terminal:
-            yield "data: " + json.dumps(
-                {"type": "error", "error": f"Retraining process exited with code {code}"}) + "\n\n"
+                    if module is not None and hasattr(module, "release_lock"):
+                        module.release_lock()
+                except Exception:
+                    pass
+
+        threading.Thread(target=worker, daemon=True).start()
+
+        while True:
+            kind, value = events.get()
+            if kind == "log":
+                yield "data: " + json.dumps({"type": "log", "message": str(value)}) + "\n\n"
+            elif kind == "complete":
+                payload = {"type": "complete", "success": True, "metrics": value}
+                yield "data: " + json.dumps(payload) + "\n\n"
+                break
+            else:
+                payload = {"type": "error", "error": str(value) or "Retraining failed."}
+                yield "data: " + json.dumps(payload) + "\n\n"
+                break
+
         try:
             reload_model()
             ensure_model()

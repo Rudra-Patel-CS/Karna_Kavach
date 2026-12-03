@@ -282,6 +282,7 @@ def retrain(uploaded_path=None, mode="merge"):
 
     log(f"[DONE] Retraining complete! Active model is now v{version}.")
     print(json.dumps({"success": True, "metrics": metrics}), flush=True)
+    return metrics
 
 
 if __name__ == "__main__":

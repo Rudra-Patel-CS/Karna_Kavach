@@ -335,6 +335,7 @@ def retrain(uploaded_path: str = None, mode: str = "merge"):
         on_retrain_complete(success=True)
     except Exception as exc:  # never fail a successful training run over bookkeeping
         log(f"[WARN] Could not update learning state: {exc}")
+    return metrics
 
 
 if __name__ == "__main__":
