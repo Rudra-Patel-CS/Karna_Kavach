@@ -7,9 +7,18 @@ import json
 import csv
 import os
 import re
+import shutil
+import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
+
+# Serverless filesystems are read-only except /tmp. Keep uploaded datasets,
+# retrained models and metrics in a writable workspace so Settings → upload
+# dataset and Retrain Model work on the deployed site too.
+if os.getenv("VERCEL") and not os.getenv("API_BACKEND_URL"):
+    os.environ.setdefault("KARNA_DATA_DIR", "/tmp/karna")
 
 # Vercel's filesystem is read-only; self-learning must never attempt writes
 # there. Set this before importing the detection engines.
@@ -17,11 +26,40 @@ os.environ.setdefault("KARNA_AUTO_LEARN", "0")
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "karnakavach_backend"
 sys.path.insert(0, str(BACKEND))
+
+DATA_DIR = Path(os.environ.get("KARNA_DATA_DIR") or BACKEND)
+MODELS_DIR = DATA_DIR / "models"
+
+
+def seed_workspace():
+    """Copy the bundled corpus and artifacts into the writable workspace once."""
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return
+    for name in ("dataset.csv", "feedback_dataset.csv", "auto_labels.csv"):
+        src, dst = BACKEND / name, DATA_DIR / name
+        if src.exists() and not dst.exists():
+            try:
+                shutil.copy2(src, dst)
+            except OSError:
+                pass
+    for name in ("metrics.json", "version.json", "tfidf_vectorizer.pkl", "phishing_model.pkl"):
+        src, dst = BACKEND / "models" / name, MODELS_DIR / name
+        if src.exists() and not dst.exists():
+            try:
+                shutil.copy2(src, dst)
+            except OSError:
+                pass
+
+
+seed_workspace()
 
 from feature_engineering.url_analyzer import analyze_url
 from preprocessing.email_parser import parse_raw_email
@@ -45,19 +83,21 @@ def configured(name):
 
 
 def ensure_model():
-    """Git excludes pickle files. Fit the bundled dataset once per cold start.
+    """Fit the bundled dataset once per cold start if no artifacts exist.
 
-    Keep the model in memory: Vercel's deployed filesystem is read-only.
+    Keeps the model in memory because Vercel's deployed filesystem is
+    read-only — retrained artifacts live in /tmp for warm invocations.
     """
     with model_lock:
         if predict._model is not None:
             return
+        seed_workspace()
         try:
             predict.get_loaded_artifacts()
         except RuntimeError:
             from models.classifier import get_model, get_vectorizer
             from feature_engineering.extractor import extract_features
-            with (BACKEND / "dataset.csv").open(encoding="utf-8", newline="") as source:
+            with (DATA_DIR / "dataset.csv").open(encoding="utf-8", newline="") as source:
                 data = list(csv.DictReader(source))
             texts = [extract_features(row.get("sender", ""), row["subject"], row["body"])
                      for row in data]
@@ -65,6 +105,12 @@ def ensure_model():
             model = get_model()
             model.fit(vectorizer.fit_transform(texts), [int(row["label"]) for row in data])
             predict._vectorizer, predict._model = vectorizer, model
+
+
+def reload_model():
+    """Drop cached artifacts so the next prediction loads the retrained model."""
+    predict._vectorizer = None
+    predict._model = None
 
 
 @app.middleware("http")
@@ -233,22 +279,172 @@ def hybrid_analysis(data: dict):
 @app.get("/api/ml-status")
 def ml_status():
     ensure_model()
-    return {**get_status(), "model_ready": True, "persistent_training": False}
+    return {**get_status(), "model_ready": True, "persistent_training": True}
 
 
 @app.get("/api/training-metrics")
 def training_metrics():
+    seed_workspace()
+    metrics_path = MODELS_DIR / "metrics.json"
+    if metrics_path.exists():
+        try:
+            return json.loads(metrics_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
     return read_metrics()
 
 
 @app.get("/api/metrics-download")
 def download_metrics():
-    return Response((BACKEND / "models/metrics.json").read_bytes(), media_type="application/json",
+    path = MODELS_DIR / "metrics.json"
+    if not path.exists():
+        path = BACKEND / "models/metrics.json"
+    return Response(path.read_bytes(), media_type="application/json",
                     headers={"Content-Disposition": 'attachment; filename="karnakavach_metrics.json"'})
+
+
+@app.post("/api/ml-upload-dataset")
+async def upload_dataset(request: Request):
+    """Accept a raw .csv body or a .zip containing multiple .csv files."""
+    seed_workspace()
+    filename = request.query_params.get("filename") or "dataset.csv"
+    body = await request.body()
+    if not body:
+        raise HTTPException(400, "File content is required (.csv or .zip).")
+
+    safe_name = Path(filename).name or "dataset.csv"
+    is_zip = safe_name.lower().endswith(".zip")
+    temp_path = DATA_DIR / f"temp_upload_{int(time.time() * 1000)}{'.zip' if is_zip else '.csv'}"
+    output_path = DATA_DIR / "uploaded_dataset.csv"
+
+    try:
+        temp_path.write_bytes(body)
+        proc = subprocess.run(
+            [sys.executable, str(BACKEND / "dataset_upload_cli.py"),
+             str(temp_path), str(output_path), safe_name],
+            capture_output=True, text=True, timeout=240,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
+        )
+    except subprocess.TimeoutExpired:
+        raise HTTPException(504, "Dataset processing timed out. Try a smaller archive.")
+    except OSError as exc:
+        raise HTTPException(500, f"Could not store upload: {exc}")
+    finally:
+        try:
+            temp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+    output = (proc.stdout or "").strip()
+    if not output:
+        detail = (proc.stderr or "Failed to process uploaded dataset.").strip()
+        raise HTTPException(500, detail[:400])
+    try:
+        result = json.loads(output.splitlines()[-1])
+    except ValueError:
+        raise HTTPException(500, "Failed to parse uploaded dataset.")
+    if proc.returncode != 0 or not result.get("success"):
+        raise HTTPException(400, result.get("error") or "Failed to process uploaded dataset.")
+    return result
+
+
+@app.delete("/api/ml-upload-dataset")
+def clear_uploaded_dataset():
+    uploaded = DATA_DIR / "uploaded_dataset.csv"
+    try:
+        uploaded.unlink(missing_ok=True)
+    except OSError as exc:
+        raise HTTPException(500, f"Failed to remove uploaded dataset: {exc}")
+    return {"success": True}
+
+
+@app.post("/api/ml-retrain")
+async def retrain_model(request: Request):
+    """Stream retraining progress. Uses the uploaded dataset when requested."""
+    seed_workspace()
+    try:
+        options = await request.json()
+    except ValueError:
+        options = {}
+    if not isinstance(options, dict):
+        options = {}
+
+    use_uploaded = bool(options.get("useUploaded"))
+    mode = "replace" if options.get("mode") == "replace" else "merge"
+    cmd = [sys.executable, str(BACKEND / "retrain_cli.py")]
+    if use_uploaded:
+        uploaded = DATA_DIR / "uploaded_dataset.csv"
+        if not uploaded.exists():
+            raise HTTPException(400, "No uploaded dataset found. Please upload a CSV dataset first.")
+        cmd += ["--uploaded", str(uploaded), "--mode", mode]
+
+    def event_stream():
+        yield 'data: {"type": "start", "message": "Retraining initiated..."}\n\n'
+        env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, env=env)
+        terminal = False
+        for raw_line in proc.stdout or []:
+            line = raw_line.rstrip("\n")
+            if not line.strip():
+                continue
+            if line.lstrip().startswith("{"):
+                try:
+                    result = json.loads(line)
+                except ValueError:
+                    result = None
+                if isinstance(result, dict):
+                    terminal = True
+                    payload = {"type": "complete" if result.get("success") else "error"}
+                    payload.update(result)
+                    yield "data: " + json.dumps(payload) + "\n\n"
+                    continue
+            yield "data: " + json.dumps({"type": "log", "message": line}) + "\n\n"
+        code = proc.wait()
+        if code != 0 and not terminal:
+            yield "data: " + json.dumps(
+                {"type": "error", "error": f"Retraining process exited with code {code}"}) + "\n\n"
+        try:
+            reload_model()
+            ensure_model()
+        except Exception:
+            pass
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "Connection": "keep-alive"})
+
+
+@app.post("/api/ml-settings")
+async def ml_settings(request: Request):
+    seed_workspace()
+    try:
+        data = await request.json()
+    except ValueError:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    path = DATA_DIR / "ml_settings.json"
+    try:
+        existing = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        existing["autoRetrainThreshold"] = data.get("autoRetrainThreshold")
+        path.write_text(json.dumps(existing, indent=2), encoding="utf-8")
+    except OSError as exc:
+        raise HTTPException(500, f"Could not save settings: {exc}")
+    return {"success": True}
+
+
+@app.get("/api/ml-feedback-download")
+def download_feedback():
+    seed_workspace()
+    path = DATA_DIR / "feedback_dataset.csv"
+    if not path.exists():
+        raise HTTPException(404, "No feedback data collected yet.")
+    return Response(path.read_bytes(), media_type="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="karnakavach_feedback.csv"'})
 
 
 @app.api_route("/api/{operation}", methods=["GET", "POST", "DELETE"])
 def unavailable(operation: str):
-    if operation in {"ml-retrain", "retrain-pipeline", "ml-settings", "ml-feedback", "ml-feedback-download", "dataset-stats", "ml-upload-dataset"}:
-        raise HTTPException(503, "This feature needs the persistent Docker/Render backend. Configure API_BACKEND_URL in Vercel. Scan history and user feedback are stored separately in Firebase.")
+    if operation in {"retrain-pipeline", "dataset-stats", "ml-feedback"}:
+        raise HTTPException(503, "This feature needs the persistent Docker/Render backend. Scan history and user feedback are stored separately in Firebase.")
     raise HTTPException(404, "Unknown API endpoint.")

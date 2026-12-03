@@ -1,9 +1,12 @@
 """API regressions: run python -m unittest discover -s tests."""
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+import api.index as api
 from api.index import app
 from api.index import ensure_model, predict
 
@@ -52,10 +55,14 @@ class ApiTests(unittest.TestCase):
         self.assertIsNone(result["comparison"]["agreement"])
         self.assertEqual(result["scoreBreakdown"]["weights"]["ai"], 0)
 
-    def test_training_requires_persistence(self):
-        response = self.client.post("/api/ml-retrain")
-        self.assertEqual(response.status_code, 503)
-        self.assertIn("persistent", response.json()["error"])
+    def test_training_endpoints_are_available(self):
+        self.assertTrue(self.client.get("/api/ml-status").json()["persistent_training"])
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(api, "DATA_DIR", Path(tmp)), \
+                    patch.object(api, "MODELS_DIR", Path(tmp) / "models"):
+                response = self.client.post("/api/ml-retrain", json={"useUploaded": True})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("uploaded dataset", response.json()["error"])
 
     def test_unknown_api_does_not_serve_html(self):
         self.assertEqual(self.client.get("/api/not-a-route").status_code, 404)

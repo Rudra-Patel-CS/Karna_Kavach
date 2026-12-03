@@ -121,14 +121,15 @@ const STEPS: TourStep[] = [
   },
   {
     id: "feedback",
-    eyebrow: "Guided tour · 07 · Feedback intelligence",
-    title: "Human corrections are optional — and powerful.",
+    eyebrow: "Guided tour · 07 · Learning signal",
+    title: "No feedback prompts required.",
     body:
-      "When an operator marks a verdict correct or incorrect, this card tracks the agreement rate and an estimated accuracy. Feedback is never required because the model also learns from its own confident predictions, but a human label always outranks an automatic one.",
+      "KarnaKavach never asks you to confirm a verdict before moving on. Every scan is still saved to your history, and this card surfaces historical agreement data when it exists. Training now comes from confident predictions and any dataset you upload in Settings.",
     bullets: [
-      "Correct predictions build trust in the active model",
-      "Incorrect predictions become high-value training corrections",
-      "Estimated accuracy is derived from verified feedback only",
+      "Scans are stored automatically — no labelling step",
+      "Confident predictions become candidate training samples",
+      "Uploaded datasets and corrections outrank automatic labels",
+      "The card stays empty until there is data worth reporting",
     ],
     selectors: ["#bento-feedback", "#tour-self-learning"],
   },
@@ -378,12 +379,29 @@ const STEPS: TourStep[] = [
     click: "#settings-tab-general",
   },
   {
+    id: "ml-upload",
+    eyebrow: "Guided tour · 25 · Settings · Upload dataset",
+    title: "Train on your own corpus.",
+    body:
+      "Upload a single CSV or a ZIP containing multiple CSV files. Every CSV is read, its columns are normalised to sender, subject, body and label, duplicates are removed, and the survivors are merged into one clean training file. Nothing is trained until you press Retrain Model.",
+    bullets: [
+      "CSV and multi-CSV ZIP are both supported",
+      "Required columns: label plus body or subject",
+      "Choose Merge with the built-in corpus or Replace it",
+      "The result card shows rows, phishing/legitimate split and duplicates removed",
+    ],
+    selectors: ["#tour-mlcenter-upload", "#tour-settings-mlcenter"],
+    tab: "settings",
+    click: "#settings-tab-ml",
+  },
+  {
     id: "ml-center",
-    eyebrow: "Guided tour · 25 · Settings · ML Center",
+    eyebrow: "Guided tour · 26 · Settings · Retrain",
     title: "Retrain on your terms.",
     body:
-      "The ML Center is the operations room. Retrain Model merges the original corpus with verified feedback, removes duplicates and trains a new version. Auto-Retrain can fire when feedback reaches a threshold, and version history keeps every model.",
+      "Retrain Model sits directly below the upload panel. It merges the selected dataset with the original corpus, removes duplicates and trains a new version. Auto-Retrain can fire when feedback reaches a threshold, and version history keeps every model.",
     bullets: [
+      "Uses your uploaded dataset when one is present",
       "Manual retrain is safe to run while scans continue",
       "Auto-retrain thresholds: off, 50, 100 or 500 feedback samples",
       "Export the feedback dataset as a CSV at any time",
@@ -395,7 +413,7 @@ const STEPS: TourStep[] = [
   },
   {
     id: "dataset",
-    eyebrow: "Guided tour · 26 · Settings · Dataset",
+    eyebrow: "Guided tour · 27 · Settings · Dataset",
     title: "Clean data in, better model out.",
     body:
       "The Dataset Manager compiles raw feedback, validates every record, removes duplicates and shows the surviving corpus. Export it as a ready-to-train CSV whenever you need a snapshot.",

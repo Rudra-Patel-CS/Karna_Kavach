@@ -480,12 +480,21 @@ app.get("/api/auto-learning", (req, res) => {
 });
 
 // POST /api/ml-upload-dataset — upload a single CSV or a ZIP containing multiple CSVs
-app.post("/api/ml-upload-dataset", (req, res) => {
-  const { filename, csvContent, fileBase64, fileType } = req.body || {};
-  const safeName = typeof filename === "string" && filename.trim() ? path.basename(filename.trim()) : "dataset.csv";
+// Raw binary body avoids the ~33% base64 inflation that caused 413s on large ZIPs.
+app.post(
+  "/api/ml-upload-dataset",
+  express.raw({ type: "application/octet-stream", limit: "250mb" }),
+  (req, res) => {
+  const body: any = req.body;
+  const rawBuffer: Buffer | null = Buffer.isBuffer(body) ? body : null;
+  const { filename, csvContent, fileBase64, fileType } = (rawBuffer ? {} : body) || {};
+  const queryName = typeof req.query.filename === "string" ? req.query.filename : "";
+  const safeName = path.basename(
+    (typeof filename === "string" && filename.trim()) || queryName || "dataset.csv"
+  );
   const isZip = fileType === "zip" || safeName.toLowerCase().endsWith(".zip");
 
-  if (!csvContent && !fileBase64) {
+  if (!rawBuffer && !csvContent && !fileBase64) {
     return res.status(400).json({ success: false, error: "File content is required (.csv or .zip)." });
   }
 
@@ -499,7 +508,9 @@ app.post("/api/ml-upload-dataset", (req, res) => {
     const tempPath = path.join(DATA_DIR, `temp_upload_${Date.now()}${isZip ? ".zip" : ".csv"}`);
     const outputCsvPath = path.join(DATA_DIR, "uploaded_dataset.csv");
 
-    if (fileBase64 && typeof fileBase64 === "string") {
+    if (rawBuffer) {
+      fs.writeFileSync(tempPath, rawBuffer);
+    } else if (fileBase64 && typeof fileBase64 === "string") {
       const base64Data = fileBase64.includes(",") ? fileBase64.split(",").pop()! : fileBase64;
       fs.writeFileSync(tempPath, Buffer.from(base64Data, "base64"));
     } else {
@@ -529,7 +540,8 @@ app.post("/api/ml-upload-dataset", (req, res) => {
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message || "Failed to process uploaded dataset." });
   }
-});
+  }
+);
 
 // DELETE /api/ml-upload-dataset — remove any previously uploaded dataset
 app.delete("/api/ml-upload-dataset", (_req, res) => {

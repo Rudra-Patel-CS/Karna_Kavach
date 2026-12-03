@@ -29,6 +29,8 @@ logs/
 
 # ML model artifacts (large binary files, regenerate with train.py)
 karnakavach_backend/models/*.pkl
+karnakavach_backend/uploaded_dataset.csv
+karnakavach_backend/temp_upload_*
 
 # Feedback dataset (contains user email data — keep private)
 karnakavach_backend/feedback_dataset.csv

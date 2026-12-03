@@ -34,19 +34,31 @@ export interface DatasetUploadResult {
   error?: string;
 }
 
-/** Upload a custom CSV or multi-CSV ZIP dataset for training */
-export async function uploadTrainingDataset(
-  filename: string,
-  payload: { csvContent?: string; fileBase64?: string; fileType: "csv" | "zip" }
-): Promise<DatasetUploadResult> {
+/**
+ * Upload a custom CSV or multi-CSV ZIP dataset for training.
+ *
+ * The file is streamed as raw bytes (not base64 JSON): base64 inflates the
+ * payload by ~33% and used to trip Express/Vercel body limits with 413s.
+ */
+export async function uploadTrainingDataset(file: File): Promise<DatasetUploadResult> {
   try {
-    const res = await fetch("/api/ml-upload-dataset", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename, ...payload }),
-    });
+    const res = await fetch(
+      `/api/ml-upload-dataset?filename=${encodeURIComponent(file.name)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: file,
+      }
+    );
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
+      if (res.status === 413) {
+        return {
+          success: false,
+          error:
+            "Upload is too large for this server. Compress the ZIP, split it into smaller archives, or connect a persistent backend with API_BACKEND_URL.",
+        };
+      }
       return { success: false, error: data.error || `Upload failed (${res.status}).` };
     }
     return data;

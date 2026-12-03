@@ -56,14 +56,6 @@ export default function MLCenter({ userId }: MLCenterProps) {
   useEffect(() => { refresh(); }, [userId]);
   useEffect(() => { logsRef.current?.scrollIntoView({ behavior: "smooth" }); }, [job.logs]);
 
-  const _readFileAsBase64 = (file: File): Promise<string> =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ""));
-      reader.onerror = () => reject(new Error("Failed to read file."));
-      reader.readAsDataURL(file);
-    });
-
   const handleDatasetFile = async (file: File) => {
     setUploadError(null);
     const lower = file.name.toLowerCase();
@@ -77,15 +69,7 @@ export default function MLCenter({ userId }: MLCenterProps) {
 
     setUploading(true);
     try {
-      const res = isZip
-        ? await uploadTrainingDataset(file.name, {
-            fileBase64: await _readFileAsBase64(file),
-            fileType: "zip",
-          })
-        : await uploadTrainingDataset(file.name, {
-            csvContent: await file.text(),
-            fileType: "csv",
-          });
+      const res = await uploadTrainingDataset(file);
 
       if (!res.success) {
         setUploadError(res.error || "Failed to upload dataset.");
