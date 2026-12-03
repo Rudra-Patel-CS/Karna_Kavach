@@ -29,8 +29,11 @@ export default function MLCenter({ userId }: MLCenterProps) {
     nPhishing?: number;
     nLegitimate?: number;
     dupsRemoved?: number;
+    capped?: boolean;
+    maxRows?: number;
   } | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{ percent: number; label: string } | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [trainMode, setTrainMode] = useState<"merge" | "replace">("merge");
   const [dragActive, setDragActive] = useState(false);
@@ -68,8 +71,11 @@ export default function MLCenter({ userId }: MLCenterProps) {
     }
 
     setUploading(true);
+    setUploadProgress(null);
     try {
-      const res = await uploadTrainingDataset(file);
+      const res = await uploadTrainingDataset(file, (percent, label) =>
+        setUploadProgress({ percent, label })
+      );
 
       if (!res.success) {
         setUploadError(res.error || "Failed to upload dataset.");
@@ -83,6 +89,8 @@ export default function MLCenter({ userId }: MLCenterProps) {
           nPhishing: res.n_phishing,
           nLegitimate: res.n_legitimate,
           dupsRemoved: res.dups_removed,
+          capped: res.capped,
+          maxRows: res.max_rows,
         });
       }
     } catch (err: any) {
@@ -90,6 +98,7 @@ export default function MLCenter({ userId }: MLCenterProps) {
       setUploadedFile(null);
     } finally {
       setUploading(false);
+      setUploadProgress(null);
     }
   };
 
@@ -294,8 +303,22 @@ export default function MLCenter({ userId }: MLCenterProps) {
                 } ${mlStatus?.persistent_training === false ? "opacity-50 cursor-not-allowed" : ""}`}
               >
                 {uploading ? (
-                  <div className="flex items-center justify-center gap-2 text-signal text-xs font-bold">
-                    <Loader2 className="w-4 h-4 animate-spin" /> Uploading, extracting &amp; preprocessing...
+                  <div className="flex flex-col items-center gap-2.5 text-signal text-xs font-bold">
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      {uploadProgress?.label || "Uploading, extracting & preprocessing..."}
+                    </div>
+                    <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-signal/15">
+                      <div
+                        className="h-full rounded-full bg-signal transition-all duration-300"
+                        style={{ width: `${uploadProgress?.percent ?? 5}%` }}
+                      />
+                    </div>
+                    {uploadProgress && (
+                      <span className="font-mono text-[10px] text-outline-variant">
+                        {uploadProgress.percent}%
+                      </span>
+                    )}
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2">
@@ -325,6 +348,12 @@ export default function MLCenter({ userId }: MLCenterProps) {
                           ? ` (${uploadedFile.nLegitimate} legit, ${uploadedFile.nPhishing} phishing)`
                           : ""}
                       </p>
+                      {uploadedFile.capped && (
+                        <p className="mt-1 text-[10px] text-amber-300/90 font-mono">
+                          Sampled to {uploadedFile.rows.toLocaleString()} rows
+                          {uploadedFile.maxRows ? ` (cap ${uploadedFile.maxRows.toLocaleString()})` : ""} for stable training.
+                        </p>
+                      )}
                     </div>
                   </div>
                   <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">

@@ -303,6 +303,104 @@ def download_metrics():
                     headers={"Content-Disposition": 'attachment; filename="karnakavach_metrics.json"'})
 
 
+def _process_uploaded_file(temp_path: Path, safe_name: str) -> dict:
+    """Run the shared preprocessing CLI and return its last JSON line."""
+    proc = subprocess.run(
+        [sys.executable, str(BACKEND / "dataset_upload_cli.py"),
+         str(temp_path), str(DATA_DIR / "uploaded_dataset.csv"), safe_name],
+        capture_output=True, text=True, timeout=280,
+        env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
+    )
+    output = (proc.stdout or "").strip()
+    if not output:
+        detail = (proc.stderr or "Failed to process uploaded dataset.").strip()
+        raise HTTPException(500, detail[:400])
+    try:
+        result = json.loads(output.splitlines()[-1])
+    except ValueError:
+        raise HTTPException(500, "Failed to parse uploaded dataset.")
+    if proc.returncode != 0 or not result.get("success"):
+        raise HTTPException(400, result.get("error") or "Failed to process uploaded dataset.")
+    return result
+
+
+@app.post("/api/ml-upload-chunk")
+async def upload_chunk(request: Request):
+    """Store one part of a large upload (bypasses the platform body limit)."""
+    seed_workspace()
+    upload_id = request.query_params.get("uploadId") or ""
+    if not re.fullmatch(r"[A-Za-z0-9_-]{8,64}", upload_id):
+        raise HTTPException(400, "Invalid upload id.")
+    try:
+        index = int(request.query_params.get("index", "-1"))
+        total = int(request.query_params.get("total", "0"))
+    except ValueError:
+        raise HTTPException(400, "Invalid chunk index.")
+    if index < 0 or total < 1 or total > 4000 or index >= total:
+        raise HTTPException(400, "Invalid chunk index.")
+
+    body = await request.body()
+    if not body or len(body) > 6 * 1024 * 1024:
+        raise HTTPException(400, "Empty or oversized chunk.")
+
+    directory = DATA_DIR / "upload_chunks" / upload_id
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / f"{index}.part").write_bytes(body)
+    except OSError as exc:
+        raise HTTPException(500, f"Could not store chunk: {exc}")
+    return {"success": True, "received": index + 1, "total": total}
+
+
+@app.post("/api/ml-upload-finalize")
+async def finalize_upload(request: Request):
+    """Reassemble chunks in order, preprocess, and write uploaded_dataset.csv."""
+    seed_workspace()
+    try:
+        data = await request.json()
+    except ValueError:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+
+    upload_id = str(data.get("uploadId") or "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{8,64}", upload_id):
+        raise HTTPException(400, "Invalid upload id.")
+    try:
+        total = int(data.get("total"))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Invalid chunk count.")
+    if total < 1 or total > 4000:
+        raise HTTPException(400, "Invalid chunk count.")
+
+    safe_name = Path(str(data.get("filename") or "dataset.zip")).name or "dataset.zip"
+    is_zip = safe_name.lower().endswith(".zip")
+    directory = DATA_DIR / "upload_chunks" / upload_id
+    missing = [i for i in range(total) if not (directory / f"{i}.part").exists()]
+    if missing:
+        raise HTTPException(
+            400,
+            f"Missing chunk {missing[0] + 1}/{total}. The server instance changed; please retry the upload.",
+        )
+
+    temp_path = DATA_DIR / f"temp_upload_{int(time.time() * 1000)}{'.zip' if is_zip else '.csv'}"
+    try:
+        with temp_path.open("wb") as out:
+            for i in range(total):
+                out.write((directory / f"{i}.part").read_bytes())
+        result = _process_uploaded_file(temp_path, safe_name)
+    finally:
+        try:
+            temp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        try:
+            shutil.rmtree(directory, ignore_errors=True)
+        except OSError:
+            pass
+    return result
+
+
 @app.post("/api/ml-upload-dataset")
 async def upload_dataset(request: Request):
     """Accept a raw .csv body or a .zip containing multiple .csv files."""

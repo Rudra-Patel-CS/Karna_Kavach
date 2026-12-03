@@ -64,6 +64,39 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("uploaded dataset", response.json()["error"])
 
+    def test_upload_chunked_multi_csv_zip(self):
+        import csv
+        import io
+        import zipfile
+
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            for name in ("a.csv", "b.csv"):
+                text = io.StringIO()
+                writer = csv.writer(text)
+                writer.writerow(["sender", "subject", "body", "label"])
+                writer.writerow(["a@example.com", f"Hi {name}", f"Legitimate message {name}", "legitimate"])
+                writer.writerow(["b@evil.xyz", f"Verify {name}", f"Click to verify your account {name}", "phishing"])
+                archive.writestr(name, text.getvalue())
+        payload = buffer.getvalue()
+        split = max(1, len(payload) // 2)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(api, "DATA_DIR", Path(tmp)), \
+                    patch.object(api, "MODELS_DIR", Path(tmp) / "models"):
+                for index, chunk in enumerate((payload[:split], payload[split:])):
+                    response = self.client.post(
+                        f"/api/ml-upload-chunk?uploadId=chunktest123&index={index}&total=2&filename=set.zip",
+                        content=chunk, headers={"content-type": "application/octet-stream"})
+                    self.assertEqual(response.status_code, 200, response.text)
+                response = self.client.post("/api/ml-upload-finalize",
+                                            json={"uploadId": "chunktest123", "total": 2,
+                                                  "filename": "set.zip"})
+        self.assertEqual(response.status_code, 200, response.text)
+        result = response.json()
+        self.assertEqual(result["csv_files_count"], 2)
+        self.assertEqual(result["rows"], 4)
+
     def test_unknown_api_does_not_serve_html(self):
         self.assertEqual(self.client.get("/api/not-a-route").status_code, 404)
 

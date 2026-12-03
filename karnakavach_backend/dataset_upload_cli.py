@@ -101,16 +101,51 @@ def _normalize_dataframe(df: pd.DataFrame, source_name: str) -> tuple[pd.DataFra
     return norm[["sender", "subject", "body", "label"]], None
 
 
-def process_upload(input_path: str, output_csv_path: str, original_filename: str = "") -> dict:
+def process_upload(input_path: str, output_csv_path: str, original_filename: str = "",
+                   max_rows: int = 0) -> dict:
     if not os.path.exists(input_path):
         return {"success": False, "error": "Uploaded file not found."}
 
     display_name = original_filename or os.path.basename(input_path)
     is_zip = display_name.lower().endswith(".zip") or zipfile.is_zipfile(input_path)
+    if max_rows <= 0:
+        max_rows = int(os.environ.get("KARNA_MAX_UPLOAD_ROWS", "120000"))
 
     frames: list[pd.DataFrame] = []
     processed_files: list[str] = []
     skipped_files: list[str] = []
+    rows_seen = 0
+    capped = False
+
+    def read_chunks(handle, name: str, limit: int, encoding: str = "utf-8"):
+        """Yield normalized frames in bounded chunks to keep memory flat."""
+        nonlocal rows_seen, capped
+        file_rows = 0
+        try:
+            reader = pd.read_csv(handle, chunksize=5000, encoding=encoding,
+                                 encoding_errors="replace")
+        except TypeError:  # older pandas without encoding_errors
+            reader = pd.read_csv(handle, chunksize=5000, encoding=encoding)
+        for chunk in reader:
+            norm_df, err = _normalize_dataframe(chunk, name)
+            if err:
+                skipped_files.append(err)
+                continue
+            if norm_df.empty:
+                continue
+            take = min(len(norm_df), limit - file_rows, max_rows - rows_seen)
+            if take <= 0:
+                capped = True
+                return
+            if take < len(norm_df):
+                norm_df = norm_df.iloc[:take].copy()
+                capped = True
+            frames.append(norm_df)
+            rows_seen += len(norm_df)
+            file_rows += len(norm_df)
+            if rows_seen >= max_rows or file_rows >= limit:
+                capped = True
+                return
 
     if is_zip:
         try:
@@ -125,29 +160,23 @@ def process_upload(input_path: str, output_csv_path: str, original_filename: str
                 if not csv_members:
                     return {"success": False, "error": "ZIP archive does not contain any .csv files."}
 
+                per_file = max(1, max_rows // max(1, len(csv_members)))
                 for info in csv_members:
+                    if rows_seen >= max_rows:
+                        capped = True
+                        break
+                    name = os.path.basename(info.filename)
                     try:
-                        raw = zf.read(info.filename)
-                        df = _read_csv_bytes(raw)
-                        norm_df, err = _normalize_dataframe(df, os.path.basename(info.filename))
-                        if err:
-                            skipped_files.append(err)
-                        else:
-                            frames.append(norm_df)
-                            processed_files.append(os.path.basename(info.filename))
+                        with zf.open(info.filename) as raw:
+                            read_chunks(raw, name, per_file)
+                        processed_files.append(name)
                     except Exception as exc:
-                        skipped_files.append(f"{os.path.basename(info.filename)}: {exc}")
+                        skipped_files.append(f"{name}: {exc}")
         except zipfile.BadZipFile:
             return {"success": False, "error": "Invalid or corrupted ZIP archive."}
     else:
         try:
-            with open(input_path, "rb") as f:
-                raw = f.read()
-            df = _read_csv_bytes(raw)
-            norm_df, err = _normalize_dataframe(df, display_name)
-            if err:
-                return {"success": False, "error": err}
-            frames.append(norm_df)
+            read_chunks(input_path, display_name, max_rows)
             processed_files.append(display_name)
         except Exception as exc:
             return {"success": False, "error": f"Failed to parse CSV: {exc}"}
@@ -189,6 +218,8 @@ def process_upload(input_path: str, output_csv_path: str, original_filename: str
         "n_phishing": n_phishing,
         "n_legitimate": n_legit,
         "dups_removed": dups_removed,
+        "capped": capped,
+        "max_rows": max_rows,
     }
 
 
@@ -197,14 +228,15 @@ if __name__ == "__main__":
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     if len(sys.argv) < 3:
-        print(json.dumps({"success": False, "error": "Usage: dataset_upload_cli.py <input> <output_csv> [filename]"}))
+        print(json.dumps({"success": False, "error": "Usage: dataset_upload_cli.py <input> <output_csv> [filename] [max_rows]"}))
         sys.exit(1)
 
     in_path = sys.argv[1]
     out_path = sys.argv[2]
     orig_name = sys.argv[3] if len(sys.argv) > 3 else ""
+    max_rows = int(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4].isdigit() else 0
 
-    result = process_upload(in_path, out_path, orig_name)
+    result = process_upload(in_path, out_path, orig_name, max_rows)
     print(json.dumps(result))
     if not result.get("success"):
         sys.exit(1)

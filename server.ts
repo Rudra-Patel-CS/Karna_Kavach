@@ -479,6 +479,113 @@ app.get("/api/auto-learning", (req, res) => {
   });
 });
 
+// POST /api/ml-upload-chunk — one part of a large (>4.5 MB) dataset upload
+app.post(
+  "/api/ml-upload-chunk",
+  express.raw({ type: "application/octet-stream", limit: "6mb" }),
+  (req, res) => {
+    const uploadId = String(req.query.uploadId || "");
+    const index = Number(req.query.index);
+    const total = Number(req.query.total);
+
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(uploadId)) {
+      return res.status(400).json({ success: false, error: "Invalid upload id." });
+    }
+    if (!Number.isInteger(index) || index < 0 || !Number.isInteger(total) ||
+        total < 1 || total > 4000 || index >= total) {
+      return res.status(400).json({ success: false, error: "Invalid chunk index." });
+    }
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      return res.status(400).json({ success: false, error: "Empty chunk." });
+    }
+
+    try {
+      const dir = path.join(DATA_DIR, "upload_chunks", uploadId);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, `${index}.part`), req.body);
+      res.json({ success: true, received: index + 1, total });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err?.message || "Failed to store chunk." });
+    }
+  }
+);
+
+// POST /api/ml-upload-finalize — reassemble chunks and preprocess the dataset
+app.post("/api/ml-upload-finalize", async (req, res) => {
+  const { uploadId, total, filename } = req.body || {};
+  const safeName = path.basename(
+    typeof filename === "string" && filename.trim() ? filename.trim() : "dataset.zip"
+  );
+  const isZip = safeName.toLowerCase().endsWith(".zip");
+
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(String(uploadId || ""))) {
+    return res.status(400).json({ success: false, error: "Invalid upload id." });
+  }
+  if (!Number.isInteger(total) || total < 1 || total > 4000) {
+    return res.status(400).json({ success: false, error: "Invalid chunk count." });
+  }
+
+  const dir = path.join(DATA_DIR, "upload_chunks", String(uploadId));
+  try {
+    for (let i = 0; i < total; i++) {
+      if (!fs.existsSync(path.join(dir, `${i}.part`))) {
+        return res.status(400).json({
+          success: false,
+          error: `Missing chunk ${i + 1}/${total}. The upload was split across server instances; please retry.`,
+        });
+      }
+    }
+
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const tempPath = path.join(DATA_DIR, `temp_upload_${Date.now()}${isZip ? ".zip" : ".csv"}`);
+    const outputCsvPath = path.join(DATA_DIR, "uploaded_dataset.csv");
+
+    const out = fs.createWriteStream(tempPath);
+    for (let i = 0; i < total; i++) {
+      await new Promise<void>((resolve, reject) => {
+        const rs = fs.createReadStream(path.join(dir, `${i}.part`));
+        rs.on("error", reject);
+        rs.on("end", resolve);
+        rs.pipe(out, { end: false });
+      });
+    }
+    await new Promise<void>((resolve, reject) => {
+      out.on("error", reject);
+      out.end(resolve);
+    });
+
+    const scriptPath = path.join(process.cwd(), "karnakavach_backend", "dataset_upload_cli.py");
+    if (!fs.existsSync(scriptPath)) {
+      try { fs.unlinkSync(tempPath); } catch { /* ignore */ }
+      return res.status(500).json({ success: false, error: "Dataset upload processor script not found." });
+    }
+
+    const pyProcess = spawn(PYTHON_CMD, [scriptPath, tempPath, outputCsvPath, safeName]);
+    let dataStr = "";
+    let errStr = "";
+    pyProcess.stdout.on("data", (d) => { dataStr += d.toString(); });
+    pyProcess.stderr.on("data", (d) => { errStr += d.toString(); });
+    pyProcess.on("close", (code) => {
+      try { if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath); } catch { /* ignore */ }
+      try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
+
+      try {
+        const result = JSON.parse(dataStr.trim());
+        if (code !== 0 || !result.success) {
+          return res.status(400).json({ success: false, error: result.error || "Failed to process uploaded dataset." });
+        }
+        res.json(result);
+      } catch {
+        console.error("Dataset finalize CLI output:", dataStr, errStr);
+        res.status(500).json({ success: false, error: "Failed to parse uploaded dataset." });
+      }
+    });
+  } catch (err: any) {
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
+    res.status(500).json({ success: false, error: err?.message || "Failed to reassemble upload." });
+  }
+});
+
 // POST /api/ml-upload-dataset — upload a single CSV or a ZIP containing multiple CSVs
 // Raw binary body avoids the ~33% base64 inflation that caused 413s on large ZIPs.
 app.post(
