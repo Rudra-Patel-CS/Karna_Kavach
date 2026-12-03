@@ -21,7 +21,15 @@ export default function MLCenter({ userId }: MLCenterProps) {
   const [showVersions, setShowVersions] = useState(false);
 
   // Dataset upload state
-  const [uploadedFile, setUploadedFile] = useState<{ name: string; rows: number } | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<{
+    name: string;
+    rows: number;
+    isZip?: boolean;
+    csvFilesCount?: number;
+    nPhishing?: number;
+    nLegitimate?: number;
+    dupsRemoved?: number;
+  } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [trainMode, setTrainMode] = useState<"merge" | "replace">("merge");
@@ -48,24 +56,53 @@ export default function MLCenter({ userId }: MLCenterProps) {
   useEffect(() => { refresh(); }, [userId]);
   useEffect(() => { logsRef.current?.scrollIntoView({ behavior: "smooth" }); }, [job.logs]);
 
+  const _readFileAsBase64 = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("Failed to read file."));
+      reader.readAsDataURL(file);
+    });
+
   const handleDatasetFile = async (file: File) => {
     setUploadError(null);
-    if (!file.name.toLowerCase().endsWith(".csv")) {
-      setUploadError("Please select a valid .csv dataset file.");
+    const lower = file.name.toLowerCase();
+    const isZip = lower.endsWith(".zip");
+    const isCsv = lower.endsWith(".csv");
+
+    if (!isCsv && !isZip) {
+      setUploadError("Please select a valid .csv file or a .zip archive containing .csv files.");
       return;
     }
+
     setUploading(true);
     try {
-      const text = await file.text();
-      const res = await uploadTrainingDataset(file.name, text);
+      const res = isZip
+        ? await uploadTrainingDataset(file.name, {
+            fileBase64: await _readFileAsBase64(file),
+            fileType: "zip",
+          })
+        : await uploadTrainingDataset(file.name, {
+            csvContent: await file.text(),
+            fileType: "csv",
+          });
+
       if (!res.success) {
         setUploadError(res.error || "Failed to upload dataset.");
         setUploadedFile(null);
       } else {
-        setUploadedFile({ name: res.filename || file.name, rows: res.rows || 0 });
+        setUploadedFile({
+          name: res.filename || file.name,
+          rows: res.rows || 0,
+          isZip: res.is_zip,
+          csvFilesCount: res.csv_files_count,
+          nPhishing: res.n_phishing,
+          nLegitimate: res.n_legitimate,
+          dupsRemoved: res.dups_removed,
+        });
       }
     } catch (err: any) {
-      setUploadError(err?.message || "Failed to read CSV file.");
+      setUploadError(err?.message || "Failed to read dataset file.");
       setUploadedFile(null);
     } finally {
       setUploading(false);
@@ -225,10 +262,10 @@ export default function MLCenter({ userId }: MLCenterProps) {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-display font-black text-[10px] uppercase tracking-widest text-signal flex items-center gap-2">
-                  <Upload className="w-4 h-4" /> Upload Training Dataset (CSV)
+                  <Upload className="w-4 h-4" /> Upload Training Dataset (CSV or ZIP)
                 </h3>
                 <p className="text-[11px] text-on-surface-variant mt-1">
-                  Upload a CSV file containing <span className="font-mono text-on-surface">sender, subject, body, label</span> (<span className="font-mono">0/1</span> or <span className="font-mono">Legitimate/Phishing</span>) to train the model on custom data.
+                  Upload a <span className="font-mono text-on-surface">.csv</span> file or a <span className="font-mono text-on-surface">.zip</span> archive containing multiple CSV files (<span className="font-mono">sender, subject, body, label</span>).
                 </p>
               </div>
               {uploadedFile && (
@@ -246,7 +283,7 @@ export default function MLCenter({ userId }: MLCenterProps) {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".csv,text/csv"
+              accept=".csv,.zip,text/csv,application/zip,application/x-zip-compressed"
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -274,16 +311,16 @@ export default function MLCenter({ userId }: MLCenterProps) {
               >
                 {uploading ? (
                   <div className="flex items-center justify-center gap-2 text-signal text-xs font-bold">
-                    <Loader2 className="w-4 h-4 animate-spin" /> Uploading &amp; validating CSV...
+                    <Loader2 className="w-4 h-4 animate-spin" /> Uploading, extracting &amp; preprocessing...
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2">
                     <FileSpreadsheet className="w-7 h-7 text-signal/80" />
                     <p className="text-xs font-bold text-on-surface">
-                      Click to select or drag &amp; drop a <span className="text-signal">.CSV</span> dataset
+                      Click to select or drag &amp; drop a <span className="text-signal">.CSV</span> or <span className="text-signal">.ZIP</span> dataset
                     </p>
                     <p className="text-[10px] text-outline-variant font-mono">
-                      Required columns: label + body (or subject) • Optional: sender
+                      Supports single CSV or ZIP with multiple CSVs • Required: label + body/subject
                     </p>
                   </div>
                 )}
@@ -295,7 +332,15 @@ export default function MLCenter({ userId }: MLCenterProps) {
                     <FileSpreadsheet className="w-5 h-5 text-emerald-400 shrink-0" />
                     <div>
                       <p className="text-xs font-bold text-emerald-300 font-mono">{uploadedFile.name}</p>
-                      <p className="text-[10px] text-emerald-400/80 font-mono">{uploadedFile.rows.toLocaleString()} rows ready for training</p>
+                      <p className="text-[10px] text-emerald-400/80 font-mono">
+                        {uploadedFile.isZip && uploadedFile.csvFilesCount
+                          ? `${uploadedFile.csvFilesCount} CSV files merged • `
+                          : ""}
+                        {uploadedFile.rows.toLocaleString()} valid rows
+                        {uploadedFile.nPhishing !== undefined && uploadedFile.nLegitimate !== undefined
+                          ? ` (${uploadedFile.nLegitimate} legit, ${uploadedFile.nPhishing} phishing)`
+                          : ""}
+                      </p>
                     </div>
                   </div>
                   <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">
@@ -325,7 +370,7 @@ export default function MLCenter({ userId }: MLCenterProps) {
                         : "border-outline-variant/25 text-on-surface-variant hover:border-signal/40"
                     }`}
                   >
-                    <span>Train Only on Uploaded CSV</span>
+                    <span>Train Only on Uploaded Data</span>
                     {trainMode === "replace" && <Check className="w-3.5 h-3.5 text-signal" />}
                   </button>
                 </div>

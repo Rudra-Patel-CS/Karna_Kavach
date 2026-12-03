@@ -20,16 +20,30 @@ export async function fetchMLStatus(): Promise<MLStatus | null> {
   }
 }
 
-/** Upload a custom CSV dataset for training */
+export interface DatasetUploadResult {
+  success: boolean;
+  filename?: string;
+  is_zip?: boolean;
+  csv_files_count?: number;
+  csv_files?: string[];
+  skipped_files?: string[];
+  rows?: number;
+  n_phishing?: number;
+  n_legitimate?: number;
+  dups_removed?: number;
+  error?: string;
+}
+
+/** Upload a custom CSV or multi-CSV ZIP dataset for training */
 export async function uploadTrainingDataset(
   filename: string,
-  csvContent: string
-): Promise<{ success: boolean; filename?: string; rows?: number; error?: string }> {
+  payload: { csvContent?: string; fileBase64?: string; fileType: "csv" | "zip" }
+): Promise<DatasetUploadResult> {
   try {
     const res = await fetch("/api/ml-upload-dataset", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename, csvContent }),
+      body: JSON.stringify({ filename, ...payload }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {

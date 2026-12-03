@@ -479,42 +479,55 @@ app.get("/api/auto-learning", (req, res) => {
   });
 });
 
-// POST /api/ml-upload-dataset — upload a custom CSV dataset for training
+// POST /api/ml-upload-dataset — upload a single CSV or a ZIP containing multiple CSVs
 app.post("/api/ml-upload-dataset", (req, res) => {
-  const { filename, csvContent } = req.body || {};
-  if (!csvContent || typeof csvContent !== "string") {
-    return res.status(400).json({ success: false, error: "CSV content is required." });
+  const { filename, csvContent, fileBase64, fileType } = req.body || {};
+  const safeName = typeof filename === "string" && filename.trim() ? path.basename(filename.trim()) : "dataset.csv";
+  const isZip = fileType === "zip" || safeName.toLowerCase().endsWith(".zip");
+
+  if (!csvContent && !fileBase64) {
+    return res.status(400).json({ success: false, error: "File content is required (.csv or .zip)." });
   }
 
-  const lines = csvContent.split(/\r?\n/).filter((l: string) => l.trim().length > 0);
-  if (lines.length < 2) {
-    return res.status(400).json({ success: false, error: "CSV must include a header row and at least one data row." });
-  }
-
-  const headerCols = lines[0].split(",").map((h: string) => h.trim().replace(/^"|"$/g, "").toLowerCase());
-  const hasLabel = ["label", "class", "target", "correct_label", "correctlabel"].some((c) => headerCols.includes(c));
-  const hasText = ["body", "text", "content", "message", "subject", "title"].some((c) => headerCols.includes(c));
-
-  if (!hasLabel || !hasText) {
-    return res.status(400).json({
-      success: false,
-      error: "CSV must contain a 'label' column (0/1 or Legitimate/Phishing) and a 'body' or 'subject' column.",
-    });
+  const scriptPath = path.join(process.cwd(), "karnakavach_backend", "dataset_upload_cli.py");
+  if (!fs.existsSync(scriptPath)) {
+    return res.status(500).json({ success: false, error: "Dataset upload processor script not found." });
   }
 
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
-    const uploadedPath = path.join(DATA_DIR, "uploaded_dataset.csv");
-    fs.writeFileSync(uploadedPath, csvContent, "utf-8");
+    const tempPath = path.join(DATA_DIR, `temp_upload_${Date.now()}${isZip ? ".zip" : ".csv"}`);
+    const outputCsvPath = path.join(DATA_DIR, "uploaded_dataset.csv");
 
-    const rowCount = lines.length - 1;
-    res.json({
-      success: true,
-      filename: filename || "uploaded_dataset.csv",
-      rows: rowCount,
+    if (fileBase64 && typeof fileBase64 === "string") {
+      const base64Data = fileBase64.includes(",") ? fileBase64.split(",").pop()! : fileBase64;
+      fs.writeFileSync(tempPath, Buffer.from(base64Data, "base64"));
+    } else {
+      fs.writeFileSync(tempPath, String(csvContent), "utf-8");
+    }
+
+    const pyProcess = spawn(PYTHON_CMD, [scriptPath, tempPath, outputCsvPath, safeName]);
+    let dataStr = "";
+    let errStr = "";
+
+    pyProcess.stdout.on("data", (d) => { dataStr += d.toString(); });
+    pyProcess.stderr.on("data", (d) => { errStr += d.toString(); });
+    pyProcess.on("close", (code) => {
+      try { if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath); } catch { /* ignore */ }
+
+      try {
+        const result = JSON.parse(dataStr.trim());
+        if (code !== 0 || !result.success) {
+          return res.status(400).json({ success: false, error: result.error || "Failed to process uploaded dataset." });
+        }
+        res.json(result);
+      } catch {
+        console.error("Dataset upload CLI output:", dataStr, errStr);
+        res.status(500).json({ success: false, error: "Failed to parse uploaded dataset." });
+      }
     });
   } catch (err: any) {
-    res.status(500).json({ success: false, error: err?.message || "Failed to save uploaded dataset." });
+    res.status(500).json({ success: false, error: err?.message || "Failed to process uploaded dataset." });
   }
 });
 
