@@ -5,6 +5,7 @@ Without it, inference runs here and user history/feedback remain in Firestore.
 """
 import json
 import csv
+import importlib.util
 import os
 import re
 import shutil
@@ -34,6 +35,13 @@ sys.path.insert(0, str(BACKEND))
 
 DATA_DIR = Path(os.environ.get("KARNA_DATA_DIR") or BACKEND)
 MODELS_DIR = DATA_DIR / "models"
+
+# Vercel may not install pandas (and a pandas copy can push the function over
+# its size limit). The *_lite scripts mirror the pandas pipelines using only
+# the standard library, so deployed uploads and retraining always work.
+HAS_PANDAS = importlib.util.find_spec("pandas") is not None
+UPLOAD_SCRIPT = "dataset_upload_cli.py" if HAS_PANDAS else "dataset_upload_lite.py"
+RETRAIN_SCRIPT = "retrain_cli.py" if HAS_PANDAS else "retrain_lite.py"
 
 
 def seed_workspace():
@@ -306,7 +314,7 @@ def download_metrics():
 def _process_uploaded_file(temp_path: Path, safe_name: str) -> dict:
     """Run the shared preprocessing CLI and return its last JSON line."""
     proc = subprocess.run(
-        [sys.executable, str(BACKEND / "dataset_upload_cli.py"),
+        [sys.executable, str(BACKEND / UPLOAD_SCRIPT),
          str(temp_path), str(DATA_DIR / "uploaded_dataset.csv"), safe_name],
         capture_output=True, text=True, timeout=280,
         env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
@@ -418,7 +426,7 @@ async def upload_dataset(request: Request):
     try:
         temp_path.write_bytes(body)
         proc = subprocess.run(
-            [sys.executable, str(BACKEND / "dataset_upload_cli.py"),
+            [sys.executable, str(BACKEND / UPLOAD_SCRIPT),
              str(temp_path), str(output_path), safe_name],
             capture_output=True, text=True, timeout=240,
             env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
@@ -469,7 +477,7 @@ async def retrain_model(request: Request):
 
     use_uploaded = bool(options.get("useUploaded"))
     mode = "replace" if options.get("mode") == "replace" else "merge"
-    cmd = [sys.executable, str(BACKEND / "retrain_cli.py")]
+    cmd = [sys.executable, str(BACKEND / RETRAIN_SCRIPT)]
     if use_uploaded:
         uploaded = DATA_DIR / "uploaded_dataset.csv"
         if not uploaded.exists():
